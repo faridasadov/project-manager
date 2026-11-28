@@ -242,41 +242,6 @@ function renderTaskRelations(task) {
   `;
 }
 
-// Vaxt girişləri + əlavə formu. Deps: escapeHtml, text, shortDate (format.js),
-//   userDisplayLabel (lookups.js), isoDate (utils.js).
-function renderTimeEntries(task) {
-  const entries = Array.isArray(task.timeEntries) ? task.timeEntries : [];
-  const items = entries.length ? entries.map((entry) => `
-    <div class="comment-item time-entry-item">
-      <div class="comment-head">
-        <strong>${escapeHtml(entry.hours)} ${text("hours")}</strong>
-        <time datetime="${escapeHtml(entry.date || "")}">${escapeHtml(shortDate(entry.date))}</time>
-      </div>
-      <span>${text("loggedBy")}: ${escapeHtml(userDisplayLabel(entry.user) || "-")}</span>
-      ${entry.note ? `<span>${escapeHtml(entry.note)}</span>` : ""}
-    </div>
-  `).join("") : `<div class="comment-empty">${text("empty")}</div>`;
-
-  const formHtml = task.status === "Bitib" ? "" : `
-      <form class="time-entry-form" data-task-id="${task.id}">
-        <div class="time-entry-grid">
-          <input name="hours" type="number" min="0.25" step="0.25" placeholder="${text("hours")}" required>
-          <input name="date" type="date" value="${isoDate(new Date())}" required>
-        </div>
-        <input name="note" type="text" placeholder="${text("timeEntryNote")}">
-        <button type="submit">${text("addTimeEntry")}</button>
-      </form>
-  `;
-
-  return `
-    <div class="comments time-entries">
-      <h4>${text("timeEntries")}</h4>
-      ${items}
-      ${formHtml}
-    </div>
-  `;
-}
-
 // Şərh sil düyməsi (icazə əsaslı). Deps: canDeleteTaskComment (script.js), escapeHtml, text.
 function renderCommentDeleteButton(task, comment) {
   if (!canDeleteTaskComment(task)) return "";

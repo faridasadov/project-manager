@@ -2930,7 +2930,6 @@ function deleteTaskComment(taskId, commentId) {
 
 // renderTaskActions → modules/render-markup.js
 
-// renderTimeEntries → modules/render-markup.js
 
 // renderComments → modules/render-markup.js
 
@@ -2966,7 +2965,6 @@ function openTaskDetail(id) {
     ${task.acceptanceCriteria ? `<div class="task-detail-section"><h3>${text("acceptanceCriteria")}</h3><p>${escapeHtml(task.acceptanceCriteria)}</p></div>` : ""}
     ${task.notes ? `<div class="task-detail-section"><h3>Qeyd</h3><p>${escapeHtml(task.notes)}</p></div>` : ""}
     <div class="task-detail-section">${renderComments(task)}</div>
-    <div class="task-detail-section">${renderTimeEntries(task)}</div>
   `;
   raiseModal(taskDetailModal);
   taskDetailModal.classList.add("open");
@@ -6895,33 +6893,6 @@ kanban.addEventListener("keydown", (event) => {
   });
 
   container.addEventListener("submit", async (event) => {
-    const timeEntryForm = event.target.closest(".time-entry-form");
-    if (timeEntryForm?.elements?.hours && currentUser) {
-      event.preventDefault();
-      if (!canContribute()) return;
-      const task = appState.tasks.find((item) => item.id === timeEntryForm.dataset.taskId);
-      const hours = Number(timeEntryForm.elements.hours.value) || 0;
-      const date = timeEntryForm.elements.date?.value || isoDate(new Date());
-      const note = timeEntryForm.elements.note?.value?.trim() || "";
-      if (!task || hours <= 0) return;
-      task.timeEntries = Array.isArray(task.timeEntries) ? task.timeEntries : [];
-      task.timeEntries.push({
-        id: createId(),
-        user: currentUser.username,
-        hours,
-        date,
-        note,
-        createdAt: new Date().toISOString()
-      });
-      task.actualHours = actualHoursForTask(task);
-      saveTasks();
-      if (supabaseSession?.access_token && supabaseWorkspaceId) {
-        await flushSupabaseSave().catch((error) => console.warn("Supabase save failed", error));
-      }
-      render();
-      return;
-    }
-
     await submitTaskComment(event);
   });
 
