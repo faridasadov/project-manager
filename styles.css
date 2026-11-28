@@ -10084,3 +10084,100 @@ body.dark-mode #taskList .task-group-count { color: hsl(var(--proj-hue) 62% 70%)
 .lv-task .pending-label { font-size: 12px; color: var(--d-warning-text); }
 @media (prefers-reduced-motion: reduce) { .lv-project, .lv-task { transition: none; } .lv-project:hover, .lv-task:hover { transform: none; } }
 #taskList .task-group { --lv-accent: hsl(var(--proj-hue) 62% 42%); }
+
+/* LOVABLE — Kanban (kanban.tsx) */
+#kanbanView #kanban.kanban { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; overflow: visible; }
+@media (min-width: 768px) { #kanbanView #kanban.kanban { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1280px) { #kanbanView #kanban.kanban { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); } }
+.lv-kcol { display: flex; min-height: 400px; flex-direction: column; padding: 12px; border: 1px solid var(--d-border); border-radius: 16px; background: color-mix(in oklab, var(--d-muted) 40%, transparent); }
+.lv-kcol-head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; padding: 0 8px; }
+.lv-kcol-head .lv-kdot { width: 8px; height: 8px; border-radius: 50%; background: var(--kb-color); }
+.lv-kcol-head h3 { flex: 1; margin: 0; font-size: 14px; font-weight: 600; color: var(--d-fg); }
+.lv-kcol-head .count { padding: 2px 8px; border-radius: 999px; background: var(--d-bg); color: var(--d-muted-fg); font-size: 11px; font-weight: 600; }
+.lv-kcol-body { display: grid; flex: 1; align-content: start; gap: 10px; }
+.lv-kcol-empty { padding: 16px 8px; text-align: center; font-size: 12px; color: var(--d-muted-fg); }
+.lv-kcard { padding: 12px; border: 1px solid var(--d-border); border-radius: 12px; background: var(--d-card); color: var(--d-fg); box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05); transition: transform 0.15s; }
+.lv-kcard:hover { transform: translateY(-2px); }
+.lv-kcard.is-blocked { border-color: color-mix(in oklab, var(--d-warning) 45%, transparent); }
+.lv-kcard-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.lv-accent-chip.sm { max-width: 100%; margin: 0; padding: 2px 8px; font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lv-accent-chip.sm i { width: 4px; height: 4px; flex: none; }
+.lv-grip { width: 14px; height: 14px; flex: none; color: var(--d-muted-fg); opacity: 0; transition: opacity 0.15s; }
+.lv-kcard:hover .lv-grip { opacity: 1; }
+.lv-kcard h4 { margin: 8px 0 0; font-size: 14px; font-weight: 600; line-height: 1.35; }
+.lv-kcard-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
+.lv-kcard .task-relations { margin-top: 6px; }
+.lv-kcard-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; }
+.lv-kcard .kanban-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--d-border); }
+.lv-kcard .kanban-actions:empty { display: none; }
+.lv-kcard .kb-btn { display: inline-flex; align-items: center; gap: 4px; padding: 5px 9px; border: 1px solid var(--d-border); border-radius: 8px; background: var(--d-bg); color: var(--d-muted-fg); font: inherit; font-size: 11.5px; font-weight: 500; cursor: pointer; box-shadow: none; }
+.lv-kcard .kb-btn svg { width: 13px; height: 13px; }
+.lv-kcard .kb-btn:hover:not(:disabled) { border-color: color-mix(in oklab, var(--d-primary) 40%, transparent); color: var(--d-fg); }
+.lv-kcard .kb-btn-primary { border-color: color-mix(in oklab, var(--d-primary) 30%, transparent); color: var(--d-primary); }
+.lv-kcard .kb-btn-danger:hover { border-color: color-mix(in oklab, var(--d-destructive) 40%, transparent); color: var(--d-destructive); }
+.lv-kcard .kb-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* LOVABLE — Təqvim (tegvim.tsx): bu gün = 24px dairə */
+#calendarBoard .calendar-day.today { background: var(--d-card); }
+#calendarBoard .calendar-day.today .cal-dayhead { background: none; }
+#calendarBoard .calendar-day .cal-daynum { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; font-size: 12px; font-weight: 600; }
+#calendarBoard .calendar-day.today .cal-daynum { background: var(--d-primary); color: var(--d-primary-fg); }
+#calendarBoard .calendar-day.blank { background: color-mix(in oklab, var(--d-muted) 30%, transparent); }
+#calendarBoard .calendar-weekday { background: color-mix(in oklab, var(--d-muted) 40%, transparent); color: var(--d-muted-fg); font-size: 12px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; }
+#calendarBoard .cal-chip { border-radius: 6px; background: hsl(var(--proj-hue) 62% 42% / 0.12); color: hsl(var(--proj-hue) 62% 36%); font-size: 10.5px; font-weight: 500; }
+body.dark-mode #calendarBoard .cal-chip { color: hsl(var(--proj-hue) 62% 70%); }
+
+/* LOVABLE — Gantt (gantt.tsx): nazik yuvarlaq zolaqlar, layihə rəngi, irəliləyiş dolğusu */
+#gantt .gantt-header, #gantt .gantt-label, #gantt .gantt-months > * { background: color-mix(in oklab, var(--d-muted) 40%, transparent); color: var(--d-muted-fg); font-size: 12px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; }
+#gantt .gantt-project-row { background: color-mix(in oklab, var(--d-muted) 20%, transparent); }
+#gantt .gantt-project-row .gantt-task-name, #gantt .gantt-detail-row .gantt-task-name { display: flex; align-items: center; gap: 8px; background: transparent; }
+#gantt .gantt-detail-row .gantt-task-name { padding-left: 32px; }
+.lv-gtoggle { display: grid; flex: none; place-items: center; width: 18px; height: 18px; border: 1px solid var(--d-border); border-radius: 6px; background: var(--d-card); color: var(--d-muted-fg); font-size: 12px; font-weight: 600; }
+.lv-gname { display: grid; min-width: 0; gap: 1px; text-align: left; }
+.lv-gtitle { display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 600; color: var(--d-fg); }
+.gantt-detail-row .lv-gtitle { font-size: 12px; font-weight: 500; }
+.lv-gtitle > i { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--lv-accent); }
+.lv-gname small { font-size: 11px; font-weight: 400; color: var(--d-muted-fg); }
+.gantt-detail-row .lv-gname small { font-size: 10.5px; }
+#gantt .gantt-lane .bar { align-self: center; min-height: 0; border: 0; border-radius: 999px; box-shadow: none; }
+#gantt .gantt-project-row .bar { height: 16px; opacity: 0.85; background: linear-gradient(90deg, var(--lv-accent), color-mix(in oklab, var(--lv-accent) 60%, white)); }
+#gantt .gantt-detail-row .bar { height: 8px; background: linear-gradient(90deg, var(--lv-accent) var(--p), color-mix(in oklab, var(--lv-accent) 33%, transparent) var(--p)); }
+#gantt .gantt-lane .bar .gantt-bar-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+#gantt .gantt-task-track { background: color-mix(in oklab, var(--lv-accent) 8%, transparent); }
+.gl-swatch.gl-project { background: linear-gradient(90deg, var(--d-primary), color-mix(in oklab, var(--d-primary) 60%, white)); border-radius: 999px; }
+.gl-swatch.gl-progress { background: linear-gradient(90deg, var(--d-primary) 60%, color-mix(in oklab, var(--d-primary) 33%, transparent) 60%); border-radius: 999px; }
+#gantt .gantt-project-name > .lv-gname { display: grid; width: auto; height: auto; flex: 1 1 auto; place-items: initial; border-radius: 0; background: none; color: inherit; }
+#gantt .gantt-project-name > .lv-gtoggle { width: 18px; height: 18px; border: 1px solid var(--d-border); border-radius: 6px; background: var(--d-card); color: var(--d-muted-fg); }
+#gantt .gantt-project-name { min-height: 48px; padding: 6px 12px; background: color-mix(in oklab, var(--d-muted) 20%, transparent); }
+
+/* LOVABLE — Komandalar (komandalar.tsx): banner + böyük avatar + üzv siyahısı */
+#teamsView > .panel { padding: 0; border: 0; background: transparent; box-shadow: none; }
+#teamsGrid.teams-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; overflow: visible; }
+@media (min-width: 768px) { #teamsGrid.teams-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1280px) { #teamsGrid.teams-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+#teamsGrid .lv-team { position: relative; display: flex; flex-direction: column; min-width: 0; overflow: hidden; padding: 0; border: 1px solid var(--d-border); border-radius: 16px; background: var(--d-card); color: var(--d-fg); box-shadow: none; }
+.lv-team-banner { position: relative; height: 96px; background: linear-gradient(135deg, var(--lv-accent), color-mix(in oklab, var(--lv-accent) 40%, black)); }
+.lv-team-banner::after { content: ""; position: absolute; inset: 0; opacity: 0.3; mix-blend-mode: overlay; background-image: radial-gradient(circle at 20% 20%, white 0, transparent 40%); }
+#teamsGrid .lv-team .team-card-head { display: flex; align-items: flex-end; gap: 12px; margin-top: -32px; padding: 0 20px; border: 0; background: none; color: inherit; text-align: left; box-shadow: none; }
+#teamsGrid .lv-team .team-card-avatar { display: grid; flex: none; place-items: center; width: 64px; height: 64px; border: 4px solid var(--d-card); border-radius: 16px; background: var(--lv-accent); color: #fff; font-size: 20px; font-weight: 700; }
+#teamsGrid .lv-team .team-card-titles { display: grid; flex: 1; min-width: 0; gap: 2px; padding-bottom: 4px; }
+#teamsGrid .lv-team .team-card-titles strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; font-weight: 700; }
+#teamsGrid .lv-team .team-card-titles small { font-size: 12px; color: var(--d-muted-fg); }
+#teamsGrid .lv-team .team-card-chevron { padding-bottom: 6px; color: var(--d-muted-fg); }
+#teamsGrid .lv-team .team-card-dash { margin: 12px 20px 0; }
+#teamsGrid .lv-team .team-card-drop { display: grid; gap: 8px; min-height: 56px; margin: 16px 20px 20px; padding: 12px 0 0; border: 0; border-top: 1px solid var(--d-border); border-radius: 0; background: none; }
+#teamsGrid .lv-team .team-chip, #teamsPool .team-chip { display: flex; align-items: center; gap: 12px; width: 100%; padding: 2px 0; border: 0; border-radius: 8px; background: none; color: var(--d-fg); box-shadow: none; }
+#teamsGrid .lv-team .team-chip-avatar, #teamsPool .team-chip-avatar { display: grid; flex: none; place-items: center; width: 28px; height: 28px; border-radius: 50%; color: #fff; font-size: 11px; font-weight: 600; }
+#teamsGrid .lv-team .team-chip-name, #teamsPool .team-chip-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 500; }
+#teamsGrid .lv-team .team-chip-x { display: grid; place-items: center; width: 22px; height: 22px; border: 0; border-radius: 999px; background: var(--d-muted); color: var(--d-muted-fg); font-size: 10px; cursor: pointer; }
+#teamsGrid .lv-team .team-chip-x:hover { background: color-mix(in oklab, var(--d-destructive) 12%, transparent); color: var(--d-destructive); }
+#teamsGrid .lv-team .team-card-foot { margin: -8px 20px 16px; }
+#teamsPool { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+#teamsPool .team-chip { width: auto; }
+#teamsGrid .lv-team .team-card-head { position: relative; z-index: 1; }
+#teamsGrid .lv-team .team-card-drop .team-chip { display: flex; width: 100%; max-width: none; }
+#teamsGrid .lv-team .team-card-drop .team-chip-name { flex: 1 1 auto; max-width: none; }
+#teamsGrid .lv-team .team-card-head { flex-direction: column; align-items: flex-start; gap: 10px; width: 100%; }
+#teamsGrid .lv-team .team-card-chevron { position: absolute; top: 44px; right: 20px; }
+#teamsGrid .lv-team .team-card-titles { width: 100%; padding-bottom: 0; }
+#reportsView .rep-bar-set > * { border-radius: 6px 6px 0 0; }

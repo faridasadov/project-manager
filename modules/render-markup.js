@@ -483,7 +483,7 @@ function renderKanbanActions(task) {
   } else if (manage) {
     actions = `
         <button class="kb-btn kb-btn-ghost" type="button" data-action="edit" data-id="${task.id}">${icoEdit}${text("edit")}</button>
-        <button class="kb-btn kb-btn-primary" type="button" data-action="next" data-id="${task.id}" ${blocked ? "disabled" : ""}>${lvIcon("arrowRight")}${text("next")}${icoNext}</button>`;
+        <button class="kb-btn kb-btn-primary" type="button" data-action="next" data-id="${task.id}" ${blocked ? "disabled" : ""}>${text("next")}${icoNext}</button>`;
     actions += trashBtn;
   } else if (!task.completionRequestedAt && canContribute()) {
     actions = `

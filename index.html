@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
-  <link rel="stylesheet" href="styles.css?v=202611281426-4e1407f">
+  <link rel="stylesheet" href="styles.css?v=202611281652-1ef18ee">
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#136f63">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1986,9 +1986,8 @@
               </div>
             </div>
             <div class="gantt-legend" aria-label="İzah">
-              <span class="gl-item"><span class="gl-swatch gl-inprogress"></span>Davam edir</span>
-              <span class="gl-item"><span class="gl-swatch gl-done"></span>Bitib</span>
-              <span class="gl-item"><span class="gl-swatch gl-plan"></span>Plan</span>
+              <span class="gl-item"><span class="gl-swatch gl-project"></span>Layihə rəngi</span>
+              <span class="gl-item"><span class="gl-swatch gl-progress"></span>İrəliləyiş</span>
               <span class="gl-item"><span class="gl-swatch gl-today"></span>Bu gün</span>
               <span class="gl-item"><span class="gl-swatch gl-dep"></span>Asılılıq</span>
             </div>
@@ -2036,10 +2035,10 @@
   <script src="supabase/supabase-config.js"></script>
   <!-- #4 bundle: 27 modul + script.js → tək fayl (scripts/build.mjs ilə yaradılır). -->
   <!-- Mənbələr modules/*.js + script.js-də redaktə olunur, sonra `npm run build`. -->
-  <script src="app.bundle.js?v=202611281426-4e1407f"></script>
+  <script src="app.bundle.js?v=202611281652-1ef18ee"></script>
   <!-- vanilla Motion (framer-motion sibling) — KPI count-up & spring mikro-interaksiyalar -->
   <script type="module">
-    import { animate } from "./modules/vendor/motion.js?v=202611281426-4e1407f";
+    import { animate } from "./modules/vendor/motion.js?v=202611281652-1ef18ee";
     window.motionAnimate = animate;
   </script>
 </body>

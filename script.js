@@ -3171,26 +3171,29 @@ taskDetailBody?.addEventListener("submit", (event) => {
   render();
 });
 
+// Lovable kanban.tsx: sütun = yumşaq fon, rəngli status nöqtəsi + say; kart =
+// layihə çipi (accent), başlıq, prioritet + məsul avatarı. Əməliyyatlar saxlanılır.
+const KANBAN_STATUS_COLORS = { Plan: "#64748b", "Davam edir": "#0f766e", Yoxlamada: "#f59e0b", Bitib: "#10b981" };
+
 function renderKanban() {
   const shown = visibleTasks();
-  // Birdən çox layihə görünürsə, hər status sütununda taskları layihəyə görə
-  // qruplaşdır ki, fərqli layihələrin taskları bir-birinə qarışmasın (list view
-  // ilə eyni məntiq — projectHue rəngi + layihə başlığı).
-  const multiProject = new Set(shown.map((task) => getProject(task) || "")).size > 1;
-
-  const cardMarkup = (task, status) => {
+  const cardMarkup = (task) => {
     const blocked = isTaskBlocked(task);
     const proj = getProject(task) || text("noProject");
+    const owner = resourceLabel(task.owner);
     return `
-      <article class="kanban-card kb-${statusClass(status)} ${blocked ? "blocked-task" : ""}" style="--proj-hue:${projectHue(proj)}">
-        <strong>${escapeHtml(task.name)}</strong>
-        <div class="task-meta">
-          ${blocked ? `<span class="badge blocked">${text("blocked")}</span>` : ""}
-          <span>${escapeHtml(proj)}</span>
-          <span>${shortDate(task.end)}</span>
-          <span>${Number(task.progress) || 0}%</span>
+      <article class="lv-kcard ${blocked ? "is-blocked" : ""}" style="--lv-accent:hsl(${projectHue(proj)} 62% 42%)">
+        <div class="lv-kcard-top">
+          <span class="lv-accent-chip sm"><i></i>${escapeHtml(proj)}</span>
+          <svg class="lv-grip" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="5" r="1.4"/><circle cx="9" cy="12" r="1.4"/><circle cx="9" cy="19" r="1.4"/><circle cx="15" cy="5" r="1.4"/><circle cx="15" cy="12" r="1.4"/><circle cx="15" cy="19" r="1.4"/></svg>
+        </div>
+        <h4>${escapeHtml(task.name)}</h4>
+        <div class="lv-kcard-meta">
+          ${blocked ? `<span class="lv-badge lv-warning"><i></i>${text("blocked")}</span>` : ""}
+          <span class="lv-muted-xs">${shortDate(task.end)} · ${Number(task.progress) || 0}%</span>
         </div>
         ${renderTaskRelations(task)}
+        <div class="lv-kcard-foot">${lvPriorityBadge(task.priority)}${lvAvatar(owner, 24)}</div>
         ${renderKanbanActions(task)}
       </article>
     `;
@@ -3198,39 +3201,10 @@ function renderKanban() {
 
   kanban.innerHTML = statuses.map((status) => {
     const columnTasks = shown.filter((task) => task.status === status);
-
-    let cards;
-    if (multiProject && columnTasks.length) {
-      const ordered = [...columnTasks].sort((a, b) => {
-        const pa = getProject(a) || "", pb = getProject(b) || "";
-        if (pa !== pb) return pa.localeCompare(pb, "az");
-        return parseDate(a.start) - parseDate(b.start);
-      });
-      const groups = [];
-      let cur = null;
-      for (const task of ordered) {
-        const name = getProject(task) || text("noProject");
-        if (!cur || cur.name !== name) { cur = { name, tasks: [] }; groups.push(cur); }
-        cur.tasks.push(task);
-      }
-      cards = groups.map((g) => `
-        <div class="kb-proj-group" style="--proj-hue:${projectHue(g.name)}">
-          <div class="kb-proj-head">
-            <span class="kb-proj-dot"></span>
-            <span class="kb-proj-name">${escapeHtml(g.name)}</span>
-            <span class="kb-proj-count">${g.tasks.length}</span>
-          </div>
-          ${g.tasks.map((task) => cardMarkup(task, status)).join("")}
-        </div>
-      `).join("");
-    } else {
-      cards = columnTasks.map((task) => cardMarkup(task, status)).join("");
-    }
-
     return `
-      <section class="kanban-column kb-col-${statusClass(status)}">
-        <h2><span class="kb-dot"></span>${statusLabel(status)}<span class="kb-count">${columnTasks.length}</span></h2>
-        ${cards || `<div class="empty">${text("empty")}</div>`}
+      <section class="lv-kcol" style="--kb-color:${KANBAN_STATUS_COLORS[status] || "var(--d-primary)"}">
+        <header class="lv-kcol-head"><span class="lv-kdot"></span><h3>${escapeHtml(statusLabel(status))}</h3><span class="count">${columnTasks.length}</span></header>
+        <div class="lv-kcol-body">${columnTasks.map(cardMarkup).join("") || `<div class="lv-kcol-empty">${text("empty")}</div>`}</div>
       </section>
     `;
   }).join("");
@@ -3304,7 +3278,7 @@ function ganttMonthHeaders(minStart, days) {
 
 function draggableGanttBar(type, item, className, offset, span, label) {
   return `
-    <div class="bar ${className}" data-gantt-bar="${escapeHtml(type)}" data-id="${escapeHtml(item.id)}" style="grid-column: ${offset + 1} / span ${span};">
+    <div class="bar ${className}" data-gantt-bar="${escapeHtml(type)}" data-id="${escapeHtml(item.id)}" title="${escapeHtml(item.name || "")} · ${label}" style="grid-column: ${offset + 1} / span ${span}; --p:${Math.min(100, Math.max(0, Number(item.progress) || 0))}%;">
       <span class="gantt-resize-handle left" data-gantt-resize="start"></span>
       <span class="gantt-bar-label">${label}</span>
       <span class="gantt-resize-handle right" data-gantt-resize="end"></span>
@@ -3360,10 +3334,10 @@ function renderGantt() {
     const span = Math.max(1, daysBetween(project.start, project.end) + 1);
     const expanded = expandedGanttProject === project.name;
     return `
-      <div class="gantt-row gantt-project-row">
+      <div class="gantt-row gantt-project-row" style="--lv-accent:hsl(${projectHue(project.name)} 62% 42%)">
         <button class="gantt-task-name gantt-project-name" type="button" data-gantt-project="${escapeHtml(project.name)}" aria-expanded="${expanded ? "true" : "false"}" title="${escapeHtml(project.name)}">
-          <span>${expanded ? "−" : "+"}</span>
-          ${escapeHtml(project.name)}
+          <span class="lv-gtoggle">${expanded ? "−" : "+"}</span>
+          <span class="lv-gname"><span class="lv-gtitle"><i></i>${escapeHtml(project.name)}</span><small>${shortDate(project.start)} – ${shortDate(project.end)}</small></span>
         </button>
         <div class="gantt-lane" style="--days:${days}; grid-template-columns: ${ganttColumns(days)};">
           ${todayMarker(minStart, days)}
@@ -3387,10 +3361,9 @@ function renderGantt() {
     const blocked = isTaskBlocked(task);
     const inferredTimeline = !task.start || !task.end;
     return `
-      <div class="gantt-row gantt-detail-row">
+      <div class="gantt-row gantt-detail-row" style="--lv-accent:hsl(${projectHue(task.project || "")} 62% 42%)">
         <div class="gantt-task-name" title="${escapeHtml(task.name)}">
-          ${blocked ? `<span class="badge blocked">${text("blocked")}</span>` : ""}
-          ${escapeHtml(task.name)}
+          <span class="lv-gname"><span class="lv-gtitle">${blocked ? `<span class="lv-badge lv-warning">${text("blocked")}</span>` : ""}${escapeHtml(task.name)}</span><small>${shortDate(start)} – ${shortDate(end)}</small></span>
         </div>
         <div class="gantt-lane" style="--days:${days}; grid-template-columns: ${ganttColumns(days)};">
           ${todayMarker(minStart, days)}
@@ -3529,8 +3502,8 @@ function reportsAnalyticsMarkup(reportTasks, shownProjects) {
         <td class="rt-name">${escapeHtml(t.name)}</td>
         <td><span class="rt-proj"><span class="rt-dot" style="--proj-hue:${projectHue(proj)}"></span>${escapeHtml(proj)}</span></td>
         <td class="rt-muted">${escapeHtml(resourceLabel(t.owner))}</td>
-        <td><span class="badge ${statusClass(t.status)}">${statusLabel(t.status)}</span></td>
-        <td><span class="badge ${priorityClass(t.priority)}">${priorityLabel(t.priority)}</span></td>
+        <td>${lvStatusBadge(t.status)}</td>
+        <td>${lvPriorityBadge(t.priority)}</td>
         <td><div class="rt-prog"><div class="rt-prog-bar"><span style="width:${prog}%"></span></div><span class="rt-prog-val">${prog}%</span></div></td>
       </tr>`;
   }).join("");
@@ -7173,7 +7146,7 @@ function teamsPersonChip(person, teamId) {
     : "";
   return `
     <div class="team-chip" draggable="${editable ? "true" : "false"}" data-value="${escapeHtml(person.value)}" data-from-team="${escapeHtml(teamId || "")}" title="${escapeHtml(person.label)}">
-      <span class="team-chip-avatar">${teamsInitial(person.label)}</span>
+      <span class="team-chip-avatar" style="background:hsl(${projectHue(person.label)} 55% 45%)">${escapeHtml(lvInitials(person.label))}</span>
       <span class="team-chip-name">${escapeHtml(person.label)}</span>
       ${action}
     </div>`;
@@ -7203,7 +7176,8 @@ function renderTeamsView() {
       dash = `<div class="team-card-dash">${cells || `<span class="team-dash-empty">${text("empty")}</span>`}</div>`;
     }
     return `
-      <article class="team-card${open ? " open" : ""}" data-team-id="${escapeHtml(team.id)}">
+      <article class="team-card lv-team${open ? " open" : ""}" data-team-id="${escapeHtml(team.id)}" style="--lv-accent:hsl(${projectHue(team.name)} 62% 42%)">
+        <div class="lv-team-banner" aria-hidden="true"></div>
         <button type="button" class="team-card-head" data-team-open="${escapeHtml(team.id)}">
           <span class="team-card-avatar">${teamsInitial(team.name)}</span>
           <span class="team-card-titles">
