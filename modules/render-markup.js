@@ -23,7 +23,7 @@ function managedFileListMarkup(scopedFiles) {
     <div class="resource-item">
       <span><strong>${escapeHtml(file.name)}</strong>${fileSizeLabel(Number(file.size) || 0)} · ${escapeHtml(formatDateTime(file.createdAt))}</span>
       <div class="mini-actions">
-        <a class="attachment-chip" href="${escapeHtml(file.dataUrl)}" download="${escapeHtml(file.name)}">${text("download")}</a>
+        <a class="attachment-chip" href="${escapeHtml(file.dataUrl)}" data-storage-path="${escapeHtml(file.storagePath || "")}" download="${escapeHtml(file.name)}">${text("download")}</a>
         <button type="button" data-file-action="delete" data-id="${escapeHtml(file.id)}">${text("delete")}</button>
       </div>
     </div>
@@ -203,7 +203,7 @@ function renderAttachments(task) {
   return `
     <div class="attachment-list">
       ${attachments.map((attachment) => `
-        <a class="attachment-chip" href="${escapeHtml(attachment.dataUrl)}" download="${escapeHtml(attachment.name)}" title="${escapeHtml(attachment.name)} (${fileSizeLabel(Number(attachment.size) || 0)})">
+        <a class="attachment-chip" href="${escapeHtml(attachment.dataUrl)}" data-storage-path="${escapeHtml(attachment.storagePath || "")}" download="${escapeHtml(attachment.name)}" title="${escapeHtml(attachment.name)} (${fileSizeLabel(Number(attachment.size) || 0)})">
           <span>${escapeHtml(attachment.name)}</span>
         </a>
       `).join("")}
@@ -218,7 +218,7 @@ function renderCommentAttachments(comment) {
   return `
     <div class="attachment-list compact-attachments">
       ${attachments.map((attachment) => `
-        <a class="attachment-chip" href="${escapeHtml(attachment.dataUrl)}" download="${escapeHtml(attachment.name)}" title="${escapeHtml(attachment.name)} (${fileSizeLabel(Number(attachment.size) || 0)})">
+        <a class="attachment-chip" href="${escapeHtml(attachment.dataUrl)}" data-storage-path="${escapeHtml(attachment.storagePath || "")}" download="${escapeHtml(attachment.name)}" title="${escapeHtml(attachment.name)} (${fileSizeLabel(Number(attachment.size) || 0)})">
           <span>${escapeHtml(attachment.name)}</span>
         </a>
       `).join("")}

@@ -4609,8 +4609,33 @@ async function createSupabaseSignedUrl(path, expiresIn = 604800) {
     body: JSON.stringify({ expiresIn })
   });
   const signedPath = payload?.signedURL || payload?.signedUrl || "";
-  return signedPath ? `${cfg.url}${signedPath}` : "";
+  if (!signedPath) return "";
+  // Storage API "/object/sign/..." qaytarır (/storage/v1 prefiksi olmadan) —
+  // prefiks olmayanda link 404/CORS ilə açılmırdı.
+  const prefix = signedPath.startsWith("/storage/v1") ? "" : "/storage/v1";
+  return `${cfg.url}${prefix}${signedPath}`;
 }
+
+// Saxlanan signed URL-lər vaxtı keçir (7 gün) → klikdə storagePath-dən təzə,
+// qısa ömürlü link yaradıb faylı yükləyirik. Data dəyişmir.
+document.addEventListener("click", async (event) => {
+  const chip = event.target.closest?.("a.attachment-chip[data-storage-path]");
+  if (!chip || !chip.dataset.storagePath || !canUseSupabaseStorage()) return;
+  event.preventDefault();
+  try {
+    const url = await createSupabaseSignedUrl(chip.dataset.storagePath, 300);
+    if (!url) throw new Error("signed URL boşdur");
+    const link = document.createElement("a");
+    link.href = `${url}&download=${encodeURIComponent(chip.getAttribute("download") || "")}`;
+    link.rel = "noopener";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+  } catch (error) {
+    console.warn("Fayl açılmadı:", error?.message || error);
+    if (typeof showToast === "function") showToast("Fayl açılmadı — yenidən cəhd edin");
+  }
+});
 
 // Storage-a göndəriləcək təhlükəsiz content-type. İcra oluna bilən tiplər
 // (html/svg/xhtml) signed URL ilə açılanda skript işlədə bilər — onları
