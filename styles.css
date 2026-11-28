@@ -10542,3 +10542,21 @@ body.dark-mode { --lv-sidebar: oklch(0.185 0.015 250); --lv-sidebar-fg: oklch(0.
 #taskDetailModal .lv-stage-card .lv-check-list { margin-top: 4px; }
 body:not(.dark-mode) #appShell .novo-sidebar #sidebarUserAvatar, body.dark-mode #appShell .novo-sidebar #sidebarUserAvatar { color: #fff !important; }
 body:not(.dark-mode) #appShell .novo-sidebar .sidebar-user-role { color: var(--d-primary) !important; }
+/* Mərhələ sətri: tarix · kim + şərh; inline şərh forması */
+.lv-check-row { align-items: flex-start; }
+.lv-check-row .lv-check-box { margin-top: 1px; }
+.lv-check-text { white-space: normal; }
+.lv-check-label { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lv-check-row.done .lv-check-label { color: var(--d-muted-fg); text-decoration: line-through; }
+.lv-check-row.done .lv-check-text { text-decoration: none; color: var(--d-fg); }
+.lv-check-row.active { border-color: color-mix(in oklab, var(--d-primary) 40%, transparent); background: color-mix(in oklab, var(--d-primary) 5%, transparent); }
+.lv-stage-current { display: block; margin-top: 2px; font-size: 11px; font-weight: 500; color: var(--d-primary); }
+.lv-stage-meta { display: flex; align-items: center; gap: 4px; margin-top: 3px; font-size: 11px; color: var(--d-muted-fg); }
+.lv-stage-meta .lv-ic { width: 12px; height: 12px; color: var(--d-success); }
+.lv-stage-note-text { display: block; margin-top: 4px; padding: 6px 10px; border-left: 2px solid color-mix(in oklab, var(--d-primary) 40%, transparent); border-radius: 0 8px 8px 0; background: color-mix(in oklab, var(--d-primary) 5%, transparent); font-size: 12px; line-height: 1.45; color: var(--d-fg); white-space: pre-wrap; overflow-wrap: anywhere; }
+.lv-stage-note-row { list-style: none; }
+.lv-stage-note { padding: 12px; border: 1px solid color-mix(in oklab, var(--d-primary) 35%, var(--d-border)); border-radius: 12px; background: var(--d-card); box-shadow: 0 0 0 3px color-mix(in oklab, var(--d-primary) 10%, transparent); }
+.lv-stage-note textarea { display: block; width: 100%; min-height: 56px; padding: 0; border: 0; background: transparent; color: var(--d-fg); font: inherit; font-size: 14px; resize: vertical; outline: 0; box-shadow: none; }
+.lv-stage-note-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--d-border); }
+.lv-stage-note-bar > div { display: flex; gap: 6px; }
+.lv-stage-note-bar .lv-dlg-ghost, .lv-stage-note-bar .lv-dlg-primary { height: 32px; padding: 0 12px; border-radius: 8px; font-size: 12px; }

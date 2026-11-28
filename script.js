@@ -2974,6 +2974,7 @@ function openTaskDetail(id) {
 }
 
 function closeTaskDetail() {
+  pendingStageNote = null;
   taskDetailModal?.classList.remove("open");
   taskDetailModal?.setAttribute("aria-hidden", "true");
 }
@@ -3144,7 +3145,17 @@ taskDetailBody?.addEventListener("click", (event) => {
   task.checklist = Array.isArray(task.checklist) ? task.checklist : [];
   if (toggle) {
     const item = task.checklist.find((c) => c.id === toggle.dataset.checklistToggle);
-    if (item) item.done = toggle.checked;
+    if (!item) return;
+    if (toggle.checked) {
+      pendingStageNote = { taskId, kind: "custom", key: item.id, dir: "check" };
+      openTaskDetail(taskId);
+      taskDetailBody.querySelector("[data-stage-note-form] textarea")?.focus();
+      return;
+    }
+    item.done = false;
+    item.doneAt = "";
+    item.doneBy = "";
+    item.note = "";
   } else if (del) {
     task.checklist = task.checklist.filter((c) => c.id !== del.dataset.checklistDel);
   }
@@ -3675,10 +3686,33 @@ function canChangeTaskStage(task) {
 // Task biznes mərhələ stepper-i (Lovable dizaynından köçürülüb; teal tokenlər).
 // 7 addım: order→…→reporting. Tamamlanan ✓, cari işıqlı, gələcək solğun.
 // Geri/İrəli yalnız icazəlilərə (canChangeTaskStage). Detal görünüşündə.
+// Hansı sətrin altında şərh forması açıqdır: { taskId, kind: "stage"|"custom", key, dir }
+var pendingStageNote = null;
+
+// Əsas mərhələ i-nin bitmə qeydi: yeni yazılar `completed` sahəsi ilə; köhnə
+// yazılarda (completed yoxdur) i+1 mərhələsinə keçid i-nin bitməsi sayılır.
+function stageCompletionEntry(task, i) {
+  const key = PROJECT_STAGES[i];
+  const next = PROJECT_STAGES[i + 1];
+  const list = Array.isArray(task.stageHistory) ? task.stageHistory : [];
+  for (let k = list.length - 1; k >= 0; k -= 1) {
+    const h = list[k];
+    if (h.completed === key && h.action !== "undo") return h;
+    if (!h.completed && !h.action && next && h.stage === next) return h;
+  }
+  return null;
+}
+
+function stageMetaLine(at, by, note) {
+  const when = at ? shortDate(String(at).slice(0, 10)) : "";
+  const meta = [when, by].filter(Boolean).map(escapeHtml).join(" · ");
+  return `${meta ? `<small class="lv-stage-meta">${lvIcon("checkSmall")}${meta}</small>` : ""}${note ? `<small class="lv-stage-note-text">“${escapeHtml(note)}”</small>` : ""}`;
+}
+
 function renderTaskStageStepper(task) {
-  // Mərhələlər = Lovable "Yoxlama siyahısı" görünüşündə: 7 əsas mərhələ (adları
-  // qalır, ardıcıllıq qaydası ilə işarələnir) + taskın öz əlavə mərhələləri
-  // (task.checklist — sərbəst işarələ/sil/əlavə et). Quş = mərhələ bitib.
+  // Mərhələlər = Lovable "Yoxlama siyahısı": 7 əsas mərhələ (ardıcıl) + taskın öz
+  // əlavə mərhələləri. Quş qoyanda şərh qutusu açılır; bitmiş sətirdə tarix,
+  // kim bitirdi və şərh görünür.
   const idx = Math.max(0, PROJECT_STAGES.indexOf(task.stage || "order"));
   const last = PROJECT_STAGES.length - 1;
   const canStage = canChangeTaskStage(task);
@@ -3689,40 +3723,50 @@ function renderTaskStageStepper(task) {
     (!baseDone(i) && i === idx) ||
     (baseDone(i) && (task.stageFinal ? i === last : i === idx - 1))
   );
-  const row = ({ done, label, sub, input, del }) => `
-    <li class="lv-check-row ${done ? "done" : ""}">
+  const pending = pendingStageNote && pendingStageNote.taskId === task.id ? pendingStageNote : null;
+  const noteForm = (kind, key) => {
+    if (!pending || pending.kind !== kind || String(pending.key) !== String(key)) return "";
+    const undo = pending.dir === "back" || pending.dir === "unfinish" || pending.dir === "uncheck";
+    return `<li class="lv-stage-note-row"><form class="lv-stage-note" data-stage-note-form>
+      <textarea name="note" rows="2" placeholder="${undo ? "Niyə geri alınır? (istəyə bağlı)" : "Şərh yaz… (istəyə bağlı)"}"></textarea>
+      <div class="lv-stage-note-bar">
+        <span class="lv-muted-xs">${escapeHtml(currentUser?.profile?.fullName || currentUser?.username || "")}</span>
+        <div><button type="button" class="lv-dlg-ghost" data-stage-note-cancel>Ləğv</button>
+        <button type="submit" class="lv-dlg-primary">${undo ? "Geri al" : "Bitdi"}</button></div>
+      </div></form></li>`;
+  };
+  const row = ({ done, label, meta, input, del, active }) => `
+    <li class="lv-check-row ${done ? "done" : ""} ${active ? "active" : ""}">
       <label class="lv-check-box" aria-label="${done ? "Bitmiş kimi işarəni götür" : "Bitmiş kimi işarələ"}">
         ${input}
         <span class="lv-check-mark">${lvIcon("checkSmall")}</span>
       </label>
-      <span class="lv-check-text">${label}${sub ? `<small>${sub}</small>` : ""}</span>
+      <span class="lv-check-text"><span class="lv-check-label">${label}</span>${meta || ""}</span>
       ${del || ""}
     </li>`;
-  const baseRows = PROJECT_STAGES.map((key, i) => row({
-    done: baseDone(i),
-    label: `${i + 1}. ${escapeHtml(stageLabel(key))}`,
-    sub: i === idx && !baseDone(i) ? "cari mərhələ" : "",
-    input: `<input type="checkbox" data-stage-toggle="${i}" data-id="${escapeHtml(task.id)}" ${baseDone(i) ? "checked" : ""} ${toggleable(i) ? "" : "disabled"}>`
-  })).join("");
+  const baseRows = PROJECT_STAGES.map((key, i) => {
+    const done = baseDone(i);
+    let meta = "";
+    if (done) {
+      const h = i === last ? [...(task.stageHistory || [])].reverse().find((x) => x.completed === key || x.note?.startsWith("bitdi")) : stageCompletionEntry(task, i);
+      meta = h ? stageMetaLine(h.at, h.by, h.completed ? h.note : h.note?.replace(/^bitdi( — )?/, "")) : "";
+    } else if (i === idx) {
+      meta = `<small class="lv-stage-current">cari mərhələ</small>`;
+    }
+    return row({
+      done, active: i === idx && !done, label: `${i + 1}. ${escapeHtml(stageLabel(key))}`, meta,
+      input: `<input type="checkbox" data-stage-toggle="${i}" data-id="${escapeHtml(task.id)}" ${done ? "checked" : ""} ${toggleable(i) ? "" : "disabled"}>`
+    }) + noteForm("stage", i);
+  }).join("");
   const customRows = custom.map((c) => row({
     done: c.done,
     label: escapeHtml(c.text),
-    sub: "əlavə mərhələ",
+    meta: c.done ? stageMetaLine(c.doneAt, c.doneBy, c.note) : `<small class="lv-stage-current">əlavə mərhələ</small>`,
     input: `<input type="checkbox" data-checklist-toggle="${c.id}" ${c.done ? "checked" : ""} ${canEdit ? "" : "disabled"}>`,
     del: canEdit ? `<button type="button" class="lv-check-del" data-checklist-del="${c.id}" aria-label="Sil">${lvIcon("trash2")}</button>` : ""
-  })).join("");
+  }) + noteForm("custom", c.id)).join("");
   const doneCount = PROJECT_STAGES.filter((_, i) => baseDone(i)).length + custom.filter((c) => c.done).length;
   const total = PROJECT_STAGES.length + custom.length;
-  const history = (task.stageHistory || []).slice().reverse().slice(0, 8).map((h) => {
-    const who = h.by || "";
-    return `<li>
-      <span class="lv-hist-num">${(PROJECT_STAGES.indexOf(h.stage) + 1) || "•"}</span>
-      <div class="lv-hist-card">
-        <div class="lv-hist-head"><strong>${escapeHtml(stageLabel(h.stage))}</strong><span>· ${escapeHtml(shortDate(String(h.at || "").slice(0, 10)) || "")}</span></div>
-        <div class="lv-hist-sub">${who ? lvAvatar(who, 20) : ""}<span>${escapeHtml(who)}${h.note ? " — " + escapeHtml(h.note) : ""}</span></div>
-      </div>
-    </li>`;
-  }).join("");
   return `
     <section class="task-detail-section checklist-section lv-stage-card" data-checklist-task="${escapeHtml(task.id)}">
       <h3 class="lv-sec-title"><span>Mərhələlər</span><small>${doneCount}/${total}</small></h3>
@@ -3732,12 +3776,11 @@ function renderTaskStageStepper(task) {
         <input type="text" name="text" placeholder="Yeni mərhələ əlavə et" autocomplete="off" required>
         <button type="submit">${lvIcon("plus")}Əlavə et</button>
       </form>` : ""}
-    </section>
-    ${history ? `<section class="task-detail-section"><h3>${text("stageHistoryTitle")}</h3><ul class="lv-stage-hist">${history}</ul></section>` : ""}`;
+    </section>`;
 }
 
 // Mərhələ dəyişimi: bir addım irəli/geri (atlamaq olmaz), icazə + qeyd + audit.
-function changeTaskStage(taskId, dir) {
+function changeTaskStage(taskId, dir, noteText) {
   const task = appState.tasks.find((t) => t.id === taskId);
   if (!task) return;
   if (!canChangeTaskStage(task)) { showToast(text("stageNoPermission")); return; }
@@ -3746,15 +3789,17 @@ function changeTaskStage(taskId, dir) {
   // Son mərhələ (Hesabat) üçün "bitdi" işarəsi — göstərici irəli gedə bilmir.
   if (dir === "finish" || dir === "unfinish") {
     if (idx !== last || (dir === "finish") === Boolean(task.stageFinal)) return;
-    const note = window.prompt(text("stageNotePrompt"), "");
+    const note = noteText !== undefined ? noteText : window.prompt(text("stageNotePrompt"), "");
     if (note === null) return;
     task.stageFinal = dir === "finish";
     task.stageHistory = Array.isArray(task.stageHistory) ? task.stageHistory : [];
     task.stageHistory.push({
       stage: task.stage,
+      completed: PROJECT_STAGES[last],
+      action: task.stageFinal ? "done" : "undo",
       at: new Date().toISOString(),
       by: currentUser?.profile?.fullName || currentUser?.username || "system",
-      note: [task.stageFinal ? "bitdi" : "bitmə geri alındı", String(note || "").trim()].filter(Boolean).join(" — ")
+      note: String(note || "").trim()
     });
     saveTasks();
     if (typeof scheduleSupabaseSave === "function") scheduleSupabaseSave();
@@ -3765,12 +3810,14 @@ function changeTaskStage(taskId, dir) {
   }
   const next = dir === "next" ? idx + 1 : idx - 1;
   if (next < 0 || next >= PROJECT_STAGES.length) return;
-  const note = window.prompt(text("stageNotePrompt"), "");
+  const note = noteText !== undefined ? noteText : window.prompt(text("stageNotePrompt"), "");
   if (note === null) return; // istifadəçi ləğv etdi
   task.stage = PROJECT_STAGES[next];
   task.stageHistory = Array.isArray(task.stageHistory) ? task.stageHistory : [];
   task.stageHistory.push({
     stage: task.stage,
+    completed: dir === "next" ? PROJECT_STAGES[idx] : PROJECT_STAGES[next],
+    action: dir === "next" ? "done" : "undo",
     at: new Date().toISOString(),
     by: currentUser?.profile?.fullName || currentUser?.username || "system",
     note: String(note || "").trim()
@@ -3795,9 +3842,44 @@ taskDetailBody?.addEventListener("change", (event) => {
   let dir = "";
   if (box.checked) dir = i === idx ? (i === last ? "finish" : "next") : "";
   else dir = task.stageFinal && i === last ? "unfinish" : (i === idx - 1 ? "back" : "");
-  if (!dir) { openTaskDetail(task.id); return; }
-  changeTaskStage(task.id, dir);
-  openTaskDetail(task.id); // ləğv edilsə quş əvvəlki vəziyyətə qayıtsın
+  pendingStageNote = dir ? { taskId: task.id, kind: "stage", key: i, dir } : null;
+  openTaskDetail(task.id);
+  taskDetailBody.querySelector("[data-stage-note-form] textarea")?.focus();
+});
+
+// Şərh forması: Bitdi / Geri al → mərhələ və ya əlavə mərhələ yenilənir.
+taskDetailBody?.addEventListener("submit", (event) => {
+  const form = event.target.closest("[data-stage-note-form]");
+  if (!form) return;
+  event.preventDefault();
+  const pending = pendingStageNote;
+  pendingStageNote = null;
+  if (!pending) return;
+  const note = String(form.elements.note?.value || "").trim();
+  const task = appState.tasks.find((t) => t.id === pending.taskId);
+  if (!task) return;
+  if (pending.kind === "stage") {
+    changeTaskStage(task.id, pending.dir, note);
+    openTaskDetail(task.id);
+    return;
+  }
+  const item = (task.checklist || []).find((c) => c.id === pending.key);
+  if (!item || !canManageTasks()) return;
+  item.done = pending.dir === "check";
+  item.doneAt = item.done ? new Date().toISOString() : "";
+  item.doneBy = item.done ? (currentUser?.profile?.fullName || currentUser?.username || "") : "";
+  item.note = item.done ? note : "";
+  saveTasks();
+  scheduleSupabaseSave?.();
+  recordAudit("task.checklist", "task", task.id, `${item.text} — ${item.done ? "bitdi" : "geri alındı"}${note ? " — " + note : ""}`);
+  openTaskDetail(task.id);
+  render();
+});
+taskDetailBody?.addEventListener("click", (event) => {
+  if (!event.target.closest("[data-stage-note-cancel]")) return;
+  const id = pendingStageNote?.taskId;
+  pendingStageNote = null;
+  if (id) openTaskDetail(id);
 });
 
 // Stepper Geri/İrəli düymələri — task detal görünüşündə (delegasiya).
