@@ -24,6 +24,14 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      # app.bundle.js is gitignored; index.html loads it, so it must be built here.
+      - name: Build bundle
+        run: npm run build && node --check app.bundle.js
+
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
