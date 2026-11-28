@@ -7283,6 +7283,12 @@ function handleDash27Click(event) {
     requestAnimationFrame(() => endDate?.focus());
     return;
   }
+  const trend = event.target.closest("[data-d27-trend]");
+  if (trend) {
+    dash27State.trend = trend.dataset.d27Trend;
+    renderDashboard2027();
+    return;
+  }
   const period = event.target.closest("[data-d27-period]");
   if (period) {
     dash27State.period = period.dataset.d27Period;

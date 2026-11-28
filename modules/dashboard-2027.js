@@ -10,7 +10,7 @@
 // portfolioMetrics, visibleProjects, visibleRegisters, projectGovernanceAudit,
 // resourceLabel, userDisplayLabel.
 
-const dash27State = { period: "7g", sortKey: "variance", sortDir: "asc", showAllAttention: false };
+const dash27State = { trend: "week", period: "7g", sortKey: "variance", sortDir: "asc", showAllAttention: false };
 const DASH27_ATTENTION_LIMIT = 8;
 
 const DASH27_MS_DAY = 86400000;
@@ -141,23 +141,41 @@ function dash27Stats(tasks) {
   };
 }
 
-// Dövrü hissələrə bölür: plan = son tarixi o hissəyə düşən, tamamlanan = o hissədə bitən.
+// Trend öz seçicisi ilə: Həftəlik (son 7 gün, günlük), Aylıq (son 30 gün,
+// 3 günlük hissələr), İllik (son 12 ay, aylıq). Plan = son tarixi o hissəyə
+// düşən, tamamlanan = o hissədə bitən task sayı.
+const DASH27_TREND_LABEL = { week: "Həftəlik", month: "Aylıq", year: "İllik" };
 function dash27Trend(tasks) {
   const today = isoDate(new Date());
-  const period = dash27State.period;
-  const bucketDays = period === "7g" ? 1 : period === "30g" ? 3 : 7;
-  const count = period === "7g" ? 7 : period === "30g" ? 10 : 13;
-  return Array.from({ length: count }, (_, i) => {
-    const end = dash27Shift(today, -(count - 1 - i) * bucketDays);
-    const start = dash27Shift(end, -bucketDays + 1);
-    const inBucket = (d) => d && d >= start && d <= end;
-    const date = new Date(end + "T00:00:00Z");
-    return {
-      name: period === "7g" ? DASH27_WEEKDAYS_SHORT[date.getUTCDay()] : dash27ShortDate(end),
-      planned: tasks.filter((t) => inBucket(dash27Day(t.end))).length,
-      done: tasks.filter((t) => inBucket(dash27DoneAt(t))).length
-    };
-  });
+  const mode = dash27State.trend;
+  let buckets;
+  if (mode === "year") {
+    const now = new Date();
+    buckets = Array.from({ length: 12 }, (_, i) => {
+      const m = new Date(now.getFullYear(), now.getMonth() - 11 + i, 1);
+      const key = `${m.getFullYear()}-${String(m.getMonth() + 1).padStart(2, "0")}`;
+      return { name: DASH27_MONTHS_SHORT[m.getMonth()], title: `${DASH27_MONTHS[m.getMonth()]} ${m.getFullYear()}`, test: (d) => d && d.startsWith(key) };
+    });
+  } else {
+    const bucketDays = mode === "week" ? 1 : 3;
+    const count = mode === "week" ? 7 : 10;
+    buckets = Array.from({ length: count }, (_, i) => {
+      const end = dash27Shift(today, -(count - 1 - i) * bucketDays);
+      const start = dash27Shift(end, -bucketDays + 1);
+      const date = new Date(end + "T00:00:00Z");
+      return {
+        name: mode === "week" ? DASH27_WEEKDAYS_SHORT[date.getUTCDay()] : dash27ShortDate(end),
+        title: bucketDays === 1 ? dash27ShortDate(end) : `${dash27ShortDate(start)} – ${dash27ShortDate(end)}`,
+        test: (d) => d && d >= start && d <= end
+      };
+    });
+  }
+  return buckets.map((b) => ({
+    name: b.name,
+    title: b.title,
+    planned: tasks.filter((t) => b.test(dash27Day(t.end))).length,
+    done: tasks.filter((t) => b.test(dash27DoneAt(t))).length
+  }));
 }
 
 function dash27Attention(tasks) {
@@ -330,7 +348,17 @@ function dash27TrendSvg(data) {
     <path d="${done}" class="done"/><path d="${plan}" class="plan"/>
   </svg>
   <div class="d27-trend-y" aria-hidden="true">${ticks.slice().reverse().map((t) => `<span>${t}</span>`).join("")}</div>
-  <div class="d27-trend-x" aria-hidden="true">${data.map((p, i) => `<span style="left:${(x(i) / w) * 100}%">${(i % labelEvery === 0 || i === data.length - 1) ? escapeHtml(p.name) : ""}</span>`).join("")}</div>`;
+  <div class="d27-trend-x" aria-hidden="true">${data.map((p, i) => `<span style="left:${(x(i) / w) * 100}%">${(i % labelEvery === 0 || i === data.length - 1) ? escapeHtml(p.name) : ""}</span>`).join("")}</div>
+  <div class="d27-trend-hits">${data.map((p, i) => {
+    const cx = (x(i) / w) * 100;
+    const stepPct = ((w - left - right) / Math.max(1, data.length - 1) / w) * 100;
+    return `<div class="lv-line-hit" style="left:${cx - stepPct / 2}%;width:${stepPct}%">
+      <i class="lv-line-cursor"></i>
+      <i class="lv-line-active" style="top:${(y(p.done) / h) * 100}%"></i>
+      <div class="lv-tip ${i >= data.length / 2 ? "flip" : ""}" role="tooltip"><p>${escapeHtml(p.title || p.name)}</p>
+        <span style="color:var(--d-primary)">Tamamlanan : ${p.done}</span><span style="color:var(--d-muted-fg)">Plan : ${p.planned}</span></div>
+    </div>`;
+  }).join("")}</div>`;
 }
 
 // ── Markup ───────────────────────────────────────────────────────────────────
@@ -459,10 +487,14 @@ function dash27NextMarkup(steps) {
 function dash27TrendMarkup(trend) {
   const planned = trend.reduce((a, b) => a + b.planned, 0);
   const done = trend.reduce((a, b) => a + b.done, 0);
-  const action = `<div class="d27-legend" aria-hidden="true"><span><i class="line"></i>Tamamlanan</span><span><i class="dash"></i>Plan</span></div>`;
+  const action = `<div class="d27-trend-tools">
+    <div class="d27-legend" aria-hidden="true"><span><i class="line"></i>Tamamlanan</span><span><i class="dash"></i>Plan</span></div>
+    <div class="d27-toggle sm" role="group" aria-label="Trend dövrü">${Object.keys(DASH27_TREND_LABEL).map((k) =>
+      `<button type="button" data-d27-trend="${k}" aria-pressed="${dash27State.trend === k}">${DASH27_TREND_LABEL[k]}</button>`).join("")}</div>
+  </div>`;
   const body = `<div class="d27-big"><strong>${done}</strong><span>/ ${planned} plan · ${planned ? Math.round((done / planned) * 100) : 0}% icra</span></div>
     <div class="d27-chart">${dash27TrendSvg(trend)}</div>`;
-  return dash27Panel({ cls: "d27-col-8", title: "Tamamlanma trendi", subtitle: `Planlaşdırılan vs. tamamlanan · ${DASH27_PERIOD_LABEL[dash27State.period]}`,
+  return dash27Panel({ cls: "d27-col-8", title: "Tamamlanma trendi", subtitle: `Planlaşdırılan vs. tamamlanan · ${DASH27_TREND_LABEL[dash27State.trend]}`,
     icon: "trendingUp", action, summary: `Bu dövrdə ${planned} task planlaşdırılıb, ${done} tamamlanıb.`, body });
 }
 

@@ -10641,3 +10641,8 @@ body:not(.dark-mode) #appShell .novo-sidebar .sidebar-user-role { color: var(--d
 .lv-chart-plot { overflow: visible; }
 .lv-chart-x.pinned { position: relative; display: block; }
 .lv-chart-x.pinned span { position: absolute; top: 6px; transform: translateX(-50%); width: auto; }
+.d27-trend-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px; }
+.d27-toggle.sm button { height: 28px; padding: 0 12px; font-size: 11px; }
+.d27-trend-hits { position: absolute; top: 0; right: 0; bottom: 24px; left: 0; }
+.d27-chart .lv-line-hit { z-index: 2; }
+.d27-trend-hits { bottom: 0; }
