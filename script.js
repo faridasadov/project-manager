@@ -2965,6 +2965,7 @@ function openTaskDetail(id) {
     ${task.acceptanceCriteria ? `<div class="task-detail-section"><h3>${text("acceptanceCriteria")}</h3><p>${escapeHtml(task.acceptanceCriteria)}</p></div>` : ""}
     ${task.notes ? `<div class="task-detail-section"><h3>Qeyd</h3><p>${escapeHtml(task.notes)}</p></div>` : ""}
     <div class="task-detail-section">${renderComments(task)}</div>
+    ${renderTimeLog(task)}
   `;
   raiseModal(taskDetailModal);
   taskDetailModal.classList.add("open");
@@ -3878,6 +3879,32 @@ taskDetailBody?.addEventListener("change", (event) => {
   pendingStageNote = dir ? { taskId: task.id, kind: "stage", key: i, dir } : null;
   openTaskDetail(task.id);
   taskDetailBody.querySelector("[data-stage-note-form] textarea")?.focus();
+});
+
+// Vaxt jurnalı: yeni qeyd (saat + tarix + qeyd) — fakt saata daxil olur.
+taskDetailBody?.addEventListener("submit", (event) => {
+  const form = event.target.closest("[data-time-add]");
+  if (!form) return;
+  event.preventDefault();
+  if (!currentUser || !canContribute()) return;
+  const task = appState.tasks.find((t) => t.id === form.dataset.timeAdd);
+  const hours = Number(form.elements.hours.value) || 0;
+  if (!task || hours <= 0) return;
+  task.timeEntries = Array.isArray(task.timeEntries) ? task.timeEntries : [];
+  task.timeEntries.push({
+    id: createId(),
+    user: currentUser.username,
+    hours,
+    date: form.elements.date.value || isoDate(new Date()),
+    note: String(form.elements.note.value || "").trim(),
+    createdAt: new Date().toISOString()
+  });
+  task.actualHours = actualHoursForTask(task);
+  saveTasks();
+  scheduleSupabaseSave?.();
+  recordAudit("task.time", "task", task.id, `${hours} s`);
+  openTaskDetail(task.id);
+  render();
 });
 
 // Şərh forması: Bitdi / Geri al → mərhələ və ya əlavə mərhələ yenilənir.

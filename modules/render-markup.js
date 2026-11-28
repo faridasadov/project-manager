@@ -367,6 +367,35 @@ function renderComments(task) {
   `;
 }
 
+// Lovable task-detail-drawer.tsx "Vaxt jurnalı": cəmi saat, hər qeyd avatar +
+// ad + "tarix · qeyd" + saat nişanı; altında yığcam əlavə sətri.
+function renderTimeLog(task) {
+  const entries = Array.isArray(task.timeEntries) ? task.timeEntries : [];
+  const total = Math.round(entries.reduce((s, e) => s + (Number(e.hours) || 0), 0) * 100) / 100;
+  const rows = entries.slice().sort((a, b) => String(b.date || "").localeCompare(String(a.date || ""))).map((e) => {
+    const name = userDisplayLabel(e.user) || e.user || "-";
+    return `<li class="lv-time-row">
+      ${lvAvatar(name, 26)}
+      <div class="lv-time-main"><span class="lv-time-name">${escapeHtml(name)}</span>
+        <span class="lv-time-sub">${escapeHtml(shortDate(e.date))}${e.note ? ` · ${escapeHtml(e.note)}` : ""}</span></div>
+      <span class="lv-time-chip">${escapeHtml(String(e.hours))} s</span>
+    </li>`;
+  }).join("");
+  const form = task.status === "Bitib" || !canContribute() ? "" : `
+    <form class="lv-time-add" data-time-add="${escapeHtml(task.id)}">
+      <input name="hours" type="number" min="0.25" step="0.25" placeholder="Saat" required aria-label="Saat">
+      <input name="date" type="date" value="${isoDate(new Date())}" required aria-label="Tarix">
+      <input name="note" type="text" placeholder="Qeyd (istəyə bağlı)" aria-label="Qeyd">
+      <button type="submit">${lvIcon("plus")}Əlavə et</button>
+    </form>`;
+  return `
+    <section class="task-detail-section lv-time-card">
+      <h3 class="lv-sec-title"><span>Vaxt jurnalı</span><b>${total} saat</b></h3>
+      ${rows ? `<ul class="lv-time-list">${rows}</ul>` : `<div class="lv-check-empty">Hələ vaxt qeydi yoxdur</div>`}
+      ${form}
+    </section>`;
+}
+
 // Layihə governance xülasəsi (IPMA). Deps: text, projectGovernanceAudit (governance.js), escapeHtml.
 function renderProjectGovernance(project) {
   const checklist = project.charter?.gateChecklist || [];
