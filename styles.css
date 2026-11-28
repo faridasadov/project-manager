@@ -10476,3 +10476,69 @@ body.dark-mode { --lv-sidebar: oklch(0.185 0.015 250); --lv-sidebar-fg: oklch(0.
 #progressModal .modal-head #closeProgressModal { min-width: 0; width: 16px; border: 0 !important; background: transparent !important; box-shadow: none !important; }
 #progressModal .lv-progress-controls #progressRange { height: 6px; min-height: 0; padding: 0; border: 0; box-shadow: none; }
 #progressModal .lv-progress-dialog .modal-head { position: static; }
+
+/* LOVABLE — Hesabat qrafikləri (recharts görünüşü) */
+#reportsView .lv-rep-charts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 1024px) { #reportsView .lv-rep-charts { grid-template-columns: repeat(3, minmax(0, 1fr)); } #reportsView .lv-span-2 { grid-column: span 2; } }
+#reportsView .lv-rep-card { padding: 20px; border: 1px solid var(--d-border); border-radius: 16px; background: var(--d-card); box-shadow: none; }
+#reportsView .lv-rep-card .rep-title { margin: 0; font-size: 14px; font-weight: 600; color: var(--d-fg); }
+#reportsView .lv-rep-card .rep-sub { margin: 2px 0 12px; font-size: 12px; color: var(--d-muted-fg); }
+.lv-chart { display: grid; grid-template-columns: 40px minmax(0, 1fr); grid-template-rows: 240px 22px; height: 262px; }
+.lv-chart-y { display: flex; flex-direction: column; justify-content: space-between; padding-right: 8px; margin-top: -7px; margin-bottom: -7px; text-align: right; font-size: 12px; color: var(--d-muted-fg); font-variant-numeric: tabular-nums; }
+.lv-chart-plot { position: relative; }
+.lv-chart-grid { position: absolute; right: 0; left: 0; height: 0; border-top: 1px dashed var(--d-border); }
+.lv-chart-x { grid-column: 2; display: flex; padding-top: 6px; font-size: 12px; color: var(--d-muted-fg); }
+.lv-chart-x span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; }
+.lv-bar-groups { position: absolute; inset: 0; display: flex; }
+.lv-bar-group { display: flex; flex: 1; align-items: flex-end; justify-content: center; gap: 4px; padding: 0 10%; }
+.lv-bar { flex: 1; max-width: 56px; min-height: 0; border-radius: 6px 6px 0 0; transition: height 0.6s ease-out; }
+.lv-bar:hover { opacity: 0.85; }
+.lv-chart-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; margin-top: 6px; font-size: 12px; }
+.lv-chart-legend span { display: inline-flex; align-items: center; gap: 4px; }
+.lv-chart-legend i { width: 10px; height: 10px; }
+.lv-chart-legend b { font-weight: 400; }
+.lv-line-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.lv-line-svg path { fill: none; stroke: var(--d-primary); stroke-width: 2.5; vector-effect: non-scaling-stroke; }
+.lv-line-dot { position: absolute; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: var(--d-primary); }
+.lv-line-svg ~ .lv-line-dot:hover { transform: scale(1.4); }
+#reportsView .lv-rep-charts + * { margin-top: 24px; }
+.lv-bar-group { padding: 0 12px; }
+.lv-bar { flex: 0 1 64px; max-width: 64px; }
+#appShell .novo-sidebar #sidebarUserAvatar { color: #fff; }
+
+/* LOVABLE — Topbar (app-shell.tsx Topbar) */
+#appShell header.top-shell { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 0; margin-right: 0; margin-bottom: 0; padding: 12px 32px; border: 0; border-bottom: 1px solid color-mix(in oklab, var(--d-border) 70%, transparent); border-radius: 0; background: color-mix(in oklab, var(--d-bg) 70%, transparent); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); box-shadow: none; }
+#appShell header.top-shell .kicker { display: none; }
+#appShell header.top-shell h1 { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 20px; font-weight: 700; letter-spacing: -0.025em; color: var(--d-fg); }
+#appShell header.top-shell .header-actions { display: flex; flex-wrap: nowrap; align-items: center; gap: 12px; margin-left: auto; }
+#appShell header.top-shell #currentUserBadge, #appShell header.top-shell #openAdminPanel { display: none; }
+.lv-top-search { position: relative; display: none; align-items: center; gap: 8px; width: 384px; height: 40px; padding: 0 12px; border: 1px solid var(--d-border); border-radius: 12px; background: var(--d-card); color: var(--d-muted-fg); font: inherit; font-size: 14px; text-align: left; cursor: text; box-shadow: none; }
+.lv-top-search svg { width: 16px; height: 16px; flex: none; }
+.lv-top-search:hover { border-color: color-mix(in oklab, var(--d-primary) 30%, var(--d-border)); }
+@media (min-width: 768px) { .lv-top-search { display: flex; width: 288px; } }
+@media (min-width: 1024px) { .lv-top-search { width: 384px; } }
+#appShell header.top-shell :is(.header-btn.icon-only, #openManagerPanel, .theme-toggle-wrap) {
+  position: relative; display: grid; place-items: center; width: 36px; min-width: 36px; height: 36px; min-height: 0; padding: 0;
+  border: 1px solid var(--d-border); border-radius: 8px; background: var(--d-card); color: var(--d-muted-fg); box-shadow: none; transform: none;
+}
+#appShell header.top-shell :is(.header-btn.icon-only, #openManagerPanel):hover { color: var(--d-fg); background: var(--d-card); }
+#appShell header.top-shell :is(.header-btn.icon-only, #openManagerPanel) svg { width: 16px; height: 16px; }
+#appShell header.top-shell #openManagerPanel > span { display: none; }
+#appShell header.top-shell .header-btn-danger:hover { color: var(--d-destructive); }
+#appShell header.top-shell .notify-badge { position: absolute; top: -4px; right: -4px; display: grid; place-items: center; min-width: 16px; height: 16px; padding: 0 4px; border: 0; border-radius: 999px; background: var(--d-destructive); color: #fff; font-size: 10px; font-weight: 700; line-height: 1; }
+#appShell header.top-shell .header-lang { width: auto; height: 36px; min-height: 0; padding: 0 8px; border: 1px solid var(--d-border); border-radius: 8px; background: var(--d-card); color: var(--d-muted-fg); font-size: 12px; font-weight: 600; box-shadow: none; }
+.lv-top-new { display: inline-flex; align-items: center; gap: 6px; height: 36px; min-height: 0; padding: 0 12px; border: 0; border-radius: 8px; background: var(--d-primary); color: var(--d-primary-fg); font: inherit; font-size: 14px; font-weight: 500; white-space: nowrap; box-shadow: 0 1px 2px color-mix(in oklab, var(--d-primary) 25%, transparent); cursor: pointer; }
+.lv-top-new[hidden] { display: none; }
+.lv-top-new:hover { background: color-mix(in oklab, var(--d-primary) 90%, black); }
+.lv-top-new svg { width: 16px; height: 16px; }
+@media (max-width: 640px) { .lv-top-new span { display: none; } }
+#appShell header.top-shell .notify-badge[hidden] { display: none; }
+#appShell header.top-shell .lv-top-new { background: var(--d-primary); color: var(--d-primary-fg); border: 0; }
+#appShell header.top-shell .lv-top-new[hidden] { display: none; }
+.lv-check-text small { display: block; margin-top: 1px; font-size: 11px; color: var(--d-muted-fg); text-decoration: none; }
+.lv-check-row.done .lv-check-text small { text-decoration: none; }
+.lv-check-box input:disabled + .lv-check-mark { opacity: 0.55; }
+.lv-check-box:has(input:disabled) { cursor: not-allowed; }
+#taskDetailModal .lv-stage-card .lv-check-list { margin-top: 4px; }
+body:not(.dark-mode) #appShell .novo-sidebar #sidebarUserAvatar, body.dark-mode #appShell .novo-sidebar #sidebarUserAvatar { color: #fff !important; }
+body:not(.dark-mode) #appShell .novo-sidebar .sidebar-user-role { color: var(--d-primary) !important; }

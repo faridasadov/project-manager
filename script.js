@@ -2003,6 +2003,8 @@ function syncAuthView() {
     sidebarUserAvatar.textContent = displayName ? lvInitials(displayName) : "—";
     const adminLink = document.querySelector("#sidebarAdminLink");
     if (adminLink) adminLink.hidden = !(currentUser && canOpenAdminPanel());
+    const newTaskBtn = document.querySelector("#topNewTask");
+    if (newTaskBtn) newTaskBtn.hidden = !(currentUser && canManageTasks());
     if (sidebarUserStats) {
       if (currentUser && !isSuperAdmin()) {
         const uid = currentUser.id;
@@ -2959,7 +2961,6 @@ function openTaskDetail(id) {
       <div class="lv-meta wide"><div class="lv-progress-label"><span>İrəliləyiş</span><strong>${progress}%</strong></div>${lvProgressBar(progress)}</div>
     </div>
     ${renderTaskStageStepper(task)}
-    ${renderChecklist(task)}
     ${relations ? `<div class="task-detail-section">${relations}</div>` : ""}
     ${renderWatchers(task)}
     ${task.acceptanceCriteria ? `<div class="task-detail-section"><h3>${text("acceptanceCriteria")}</h3><p>${escapeHtml(task.acceptanceCriteria)}</p></div>` : ""}
@@ -3084,34 +3085,6 @@ function checkTaskReminders() {
 setInterval(checkTaskReminders, 60000);
 
 // #6 Checklist (subtask) — task detal içində. Tamamlanma nisbəti başlıqda göstərilir.
-function renderChecklist(task) {
-  const items = Array.isArray(task.checklist) ? task.checklist : [];
-  const done = items.filter((c) => c.done).length;
-  const canEdit = canManageTasks();
-  // Lovable task-detail-drawer.tsx "Yoxlama siyahısı": 7 sabit mərhələdən əlavə
-  // taskın öz mərhələləri/addımları — işarələ, sil, yenisini əlavə et.
-  const rows = items.map((c) => `
-    <li class="lv-check-row ${c.done ? "done" : ""}">
-      <label class="lv-check-box" aria-label="${c.done ? "Bitmiş kimi işarəni götür" : "Bitmiş kimi işarələ"}">
-        <input type="checkbox" data-checklist-toggle="${c.id}" ${c.done ? "checked" : ""} ${canEdit ? "" : "disabled"}>
-        <span class="lv-check-mark">${lvIcon("checkSmall")}</span>
-      </label>
-      <span class="lv-check-text">${escapeHtml(c.text)}</span>
-      ${canEdit ? `<button type="button" class="lv-check-del" data-checklist-del="${c.id}" aria-label="Sil">${lvIcon("trash2")}</button>` : ""}
-    </li>`).join("");
-  return `
-    <div class="task-detail-section checklist-section" data-checklist-task="${task.id}">
-      <h3 class="lv-sec-title"><span>Yoxlama siyahısı</span><small>${done}/${items.length}</small></h3>
-      <p class="lv-sec-hint">Əsas 7 mərhələdən əlavə bu taskın öz mərhələləri</p>
-      ${rows ? `<ul class="lv-check-list">${rows}</ul>` : `<div class="lv-check-empty">Hələ əlavə mərhələ yoxdur</div>`}
-      ${canEdit ? `
-      <form class="lv-check-add" data-checklist-add="${task.id}">
-        <input type="text" name="text" placeholder="Yeni mərhələ / addım əlavə et" autocomplete="off" required>
-        <button type="submit">${lvIcon("plus")}Əlavə et</button>
-      </form>` : ""}
-    </div>`;
-}
-
 // #8 Watchers — task detalında izləyicilər + cari istifadəçi üçün İzlə/İzləmə.
 function renderWatchers(task) {
   const watchers = Array.isArray(task.watchers) ? task.watchers : [];
@@ -3499,27 +3472,37 @@ function reportsAnalyticsMarkup(reportTasks, shownProjects) {
     return { name: p.name, done, active, plan, total: pt.length, planned, actual };
   }).filter((r) => r.total || r.planned);
   if (!rows.length) return "";
-  const maxTasks = Math.max(1, ...rows.map((r) => Math.max(r.plan, r.active, r.done)));
-  const maxHours = Math.max(1, ...rows.map((r) => Math.max(r.planned, r.actual)));
-  const shortName = (n) => escapeHtml(String(n).split(" ")[0]);
-  const bar = (cls, val, max, label) => `<span class="rep-bar ${cls}" style="height:${Math.round((val / max) * 100)}%" title="${label}: ${val}"></span>`;
+  // Lovable hesabat.tsx: BarChart (Planlaşdırılıb / Davam edir / Bitib) +
+  // "Məhsuldarlıq trendi" LineChart. Trend real datadan: son 7 ayda son tarixi
+  // həmin aya düşən taskların vaxtında bitənlərinin faizi (0–100).
+  const shortName = (n) => String(n).split(" ")[0];
   const taskChart = `
-    <div class="rep-card">
+    <div class="rep-card lv-rep-card lv-span-2">
       <h3 class="rep-title">${text("reportTaskDistribution")}</h3>
-      <p class="rep-sub">${text("reportTaskDistributionSub")}</p>
-      <div class="rep-legend"><span class="lg lg-plan">${text("statusPlan")}</span><span class="lg lg-active">${text("statusActive")}</span><span class="lg lg-done">${text("statusDone")}</span></div>
-      <div class="rep-bars">
-        ${rows.map((r) => `<div class="rep-group"><div class="rep-bar-set">${bar("b-plan", r.plan, maxTasks, text("statusPlan"))}${bar("b-active", r.active, maxTasks, text("statusActive"))}${bar("b-done", r.done, maxTasks, text("statusDone"))}</div><span class="rep-glabel" title="${escapeHtml(r.name)}">${shortName(r.name)}</span></div>`).join("")}
-      </div>
+      <p class="rep-sub">Aktiv, planlaşdırılan və bitmiş</p>
+      ${lvBarChart(rows.map((r) => ({ text: shortName(r.name), title: r.name })), [
+        { name: "Planlaşdırılıb", color: "#94a3b8", values: rows.map((r) => r.plan) },
+        { name: "Davam edir", color: "var(--d-primary)", values: rows.map((r) => r.active) },
+        { name: "Bitib", color: "var(--d-success)", values: rows.map((r) => r.done) }
+      ])}
     </div>`;
-  const hoursChart = `
-    <div class="rep-card">
-      <h3 class="rep-title">${text("reportPlanVsActual")}</h3>
-      <p class="rep-sub">${text("reportPlanVsActualSub")}</p>
-      <div class="rep-legend"><span class="lg lg-plan">${text("plannedHours")}</span><span class="lg lg-done">${text("actualHours")}</span></div>
-      <div class="rep-bars">
-        ${rows.map((r) => `<div class="rep-group"><div class="rep-bar-set">${bar("b-plan", r.planned, maxHours, text("plannedHours"))}${bar("b-done", r.actual, maxHours, text("actualHours"))}</div><span class="rep-glabel" title="${escapeHtml(r.name)}">${shortName(r.name)}</span></div>`).join("")}
-      </div>
+  const now = new Date();
+  const months = Array.from({ length: 7 }, (_, i) => new Date(now.getFullYear(), now.getMonth() - 6 + i, 1));
+  const monthShort = ["Yan", "Fev", "Mar", "Apr", "May", "İyn", "İyl", "Avq", "Sen", "Okt", "Noy", "Dek"];
+  const productivity = months.map((m) => {
+    const key = `${m.getFullYear()}-${String(m.getMonth() + 1).padStart(2, "0")}`;
+    const due = reportTasks.filter((t) => String(t.end || "").startsWith(key));
+    if (!due.length) return null;
+    const onTime = due.filter((t) => t.status === "Bitib" && (!t.completedAt || String(t.completedAt).slice(0, 10) <= String(t.end).slice(0, 10))).length;
+    return Math.round((onTime / due.length) * 100);
+  });
+  const productivityChart = `
+    <div class="rep-card lv-rep-card">
+      <h3 class="rep-title">Məhsuldarlıq trendi</h3>
+      <p class="rep-sub">Vaxtında bitən tasklar, % (0–100)</p>
+      ${productivity.some((v) => v != null)
+        ? lvLineChart(months.map((m) => monthShort[m.getMonth()]), productivity, 100)
+        : `<p class="rep-sub">Son 7 ayda son tarixi olan task yoxdur.</p>`}
     </div>`;
   const tableRows = reportTasks.slice(0, 12).map((t) => {
     const proj = getProject(t) || "";
@@ -3544,7 +3527,7 @@ function reportsAnalyticsMarkup(reportTasks, shownProjects) {
         </table>
       </div>
     </div>`;
-  return `<div class="rep-analytics"><div class="rep-charts">${taskChart}${hoursChart}</div>${table}</div>`;
+  return `<div class="rep-analytics"><div class="rep-charts lv-rep-charts">${taskChart}${productivityChart}</div>${table}</div>`;
 }
 
 function renderReports() {
@@ -3693,26 +3676,43 @@ function canChangeTaskStage(task) {
 // 7 addım: order→…→reporting. Tamamlanan ✓, cari işıqlı, gələcək solğun.
 // Geri/İrəli yalnız icazəlilərə (canChangeTaskStage). Detal görünüşündə.
 function renderTaskStageStepper(task) {
-  // Lovable project-detail-drawer.tsx: "Mərhələ prosesi" kartı (sayğac, qutuda
-  // stepper, Cari mərhələ + Geri/İrəli) və ayrıca "Mərhələ tarixçəsi" kartı.
+  // Mərhələlər = Lovable "Yoxlama siyahısı" görünüşündə: 7 əsas mərhələ (adları
+  // qalır, ardıcıllıq qaydası ilə işarələnir) + taskın öz əlavə mərhələləri
+  // (task.checklist — sərbəst işarələ/sil/əlavə et). Quş = mərhələ bitib.
   const idx = Math.max(0, PROJECT_STAGES.indexOf(task.stage || "order"));
-  const canEdit = canChangeTaskStage(task);
   const last = PROJECT_STAGES.length - 1;
-  const check = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
-  const steps = PROJECT_STAGES.map((key, i) => {
-    const cls = i < idx ? "done" : i === idx ? "active" : "todo";
-    return `<li class="lv-step ${cls}">
-      ${i > 0 ? `<span class="lv-step-line left ${i <= idx ? "on" : ""}" aria-hidden="true"></span>` : ""}
-      ${i < last ? `<span class="lv-step-line right ${i < idx ? "on" : ""}" aria-hidden="true"></span>` : ""}
-      <span class="lv-step-node">${i < idx ? check : i + 1}</span>
-      <span class="lv-step-label">${escapeHtml(stageLabel(key))}</span>
+  const canStage = canChangeTaskStage(task);
+  const canEdit = canManageTasks();
+  const custom = Array.isArray(task.checklist) ? task.checklist : [];
+  const baseDone = (i) => i < idx || (i === last && idx === last && Boolean(task.stageFinal));
+  const toggleable = (i) => canStage && (
+    (!baseDone(i) && i === idx) ||
+    (baseDone(i) && (task.stageFinal ? i === last : i === idx - 1))
+  );
+  const row = ({ done, label, sub, input, del }) => `
+    <li class="lv-check-row ${done ? "done" : ""}">
+      <label class="lv-check-box" aria-label="${done ? "Bitmiş kimi işarəni götür" : "Bitmiş kimi işarələ"}">
+        ${input}
+        <span class="lv-check-mark">${lvIcon("checkSmall")}</span>
+      </label>
+      <span class="lv-check-text">${label}${sub ? `<small>${sub}</small>` : ""}</span>
+      ${del || ""}
     </li>`;
-  }).join("");
-  const controls = canEdit ? `
-    <div class="lv-stage-btns">
-      <button type="button" class="lv-stage-btn" data-stage-action="back" data-id="${escapeHtml(task.id)}" ${idx === 0 ? "disabled" : ""}>← ${text("stageBack")}</button>
-      <button type="button" class="lv-stage-btn primary" data-stage-action="next" data-id="${escapeHtml(task.id)}" ${idx === last ? "disabled" : ""}>${text("stageForward")} →</button>
-    </div>` : "";
+  const baseRows = PROJECT_STAGES.map((key, i) => row({
+    done: baseDone(i),
+    label: `${i + 1}. ${escapeHtml(stageLabel(key))}`,
+    sub: i === idx && !baseDone(i) ? "cari mərhələ" : "",
+    input: `<input type="checkbox" data-stage-toggle="${i}" data-id="${escapeHtml(task.id)}" ${baseDone(i) ? "checked" : ""} ${toggleable(i) ? "" : "disabled"}>`
+  })).join("");
+  const customRows = custom.map((c) => row({
+    done: c.done,
+    label: escapeHtml(c.text),
+    sub: "əlavə mərhələ",
+    input: `<input type="checkbox" data-checklist-toggle="${c.id}" ${c.done ? "checked" : ""} ${canEdit ? "" : "disabled"}>`,
+    del: canEdit ? `<button type="button" class="lv-check-del" data-checklist-del="${c.id}" aria-label="Sil">${lvIcon("trash2")}</button>` : ""
+  })).join("");
+  const doneCount = PROJECT_STAGES.filter((_, i) => baseDone(i)).length + custom.filter((c) => c.done).length;
+  const total = PROJECT_STAGES.length + custom.length;
   const history = (task.stageHistory || []).slice().reverse().slice(0, 8).map((h) => {
     const who = h.by || "";
     return `<li>
@@ -3724,13 +3724,14 @@ function renderTaskStageStepper(task) {
     </li>`;
   }).join("");
   return `
-    <section class="task-detail-section lv-stage-card">
-      <h3 class="lv-sec-title"><span>${text("stageProcessTitle")}</span><small>${idx + 1}/${PROJECT_STAGES.length}</small></h3>
-      <div class="lv-stepper-box"><ol class="lv-stepper">${steps}</ol></div>
-      <div class="lv-stage-foot">
-        <span class="lv-stage-current">${text("stageCurrent")}: <strong>${escapeHtml(stageLabel(PROJECT_STAGES[idx]))}</strong></span>
-        ${controls}
-      </div>
+    <section class="task-detail-section checklist-section lv-stage-card" data-checklist-task="${escapeHtml(task.id)}">
+      <h3 class="lv-sec-title"><span>Mərhələlər</span><small>${doneCount}/${total}</small></h3>
+      <ul class="lv-check-list">${baseRows}${customRows}</ul>
+      ${canEdit ? `
+      <form class="lv-check-add" data-checklist-add="${escapeHtml(task.id)}">
+        <input type="text" name="text" placeholder="Yeni mərhələ əlavə et" autocomplete="off" required>
+        <button type="submit">${lvIcon("plus")}Əlavə et</button>
+      </form>` : ""}
     </section>
     ${history ? `<section class="task-detail-section"><h3>${text("stageHistoryTitle")}</h3><ul class="lv-stage-hist">${history}</ul></section>` : ""}`;
 }
@@ -3741,6 +3742,27 @@ function changeTaskStage(taskId, dir) {
   if (!task) return;
   if (!canChangeTaskStage(task)) { showToast(text("stageNoPermission")); return; }
   const idx = Math.max(0, PROJECT_STAGES.indexOf(task.stage || "order"));
+  const last = PROJECT_STAGES.length - 1;
+  // Son mərhələ (Hesabat) üçün "bitdi" işarəsi — göstərici irəli gedə bilmir.
+  if (dir === "finish" || dir === "unfinish") {
+    if (idx !== last || (dir === "finish") === Boolean(task.stageFinal)) return;
+    const note = window.prompt(text("stageNotePrompt"), "");
+    if (note === null) return;
+    task.stageFinal = dir === "finish";
+    task.stageHistory = Array.isArray(task.stageHistory) ? task.stageHistory : [];
+    task.stageHistory.push({
+      stage: task.stage,
+      at: new Date().toISOString(),
+      by: currentUser?.profile?.fullName || currentUser?.username || "system",
+      note: [task.stageFinal ? "bitdi" : "bitmə geri alındı", String(note || "").trim()].filter(Boolean).join(" — ")
+    });
+    saveTasks();
+    if (typeof scheduleSupabaseSave === "function") scheduleSupabaseSave();
+    recordAudit("task.stage", "task", task.id, `${stageLabel(task.stage)} — ${task.stageFinal ? "bitdi" : "geri alındı"}`);
+    openTaskDetail(task.id);
+    render();
+    return;
+  }
   const next = dir === "next" ? idx + 1 : idx - 1;
   if (next < 0 || next >= PROJECT_STAGES.length) return;
   const note = window.prompt(text("stageNotePrompt"), "");
@@ -3761,6 +3783,23 @@ function changeTaskStage(taskId, dir) {
   render();
 }
 
+// Mərhələ quşu: cari mərhələni işarələ → irəli; son bitmişdən götür → geri.
+taskDetailBody?.addEventListener("change", (event) => {
+  const box = event.target.closest("[data-stage-toggle]");
+  if (!box) return;
+  const task = appState.tasks.find((t) => t.id === box.dataset.id);
+  if (!task) return;
+  const i = Number(box.dataset.stageToggle);
+  const idx = Math.max(0, PROJECT_STAGES.indexOf(task.stage || "order"));
+  const last = PROJECT_STAGES.length - 1;
+  let dir = "";
+  if (box.checked) dir = i === idx ? (i === last ? "finish" : "next") : "";
+  else dir = task.stageFinal && i === last ? "unfinish" : (i === idx - 1 ? "back" : "");
+  if (!dir) { openTaskDetail(task.id); return; }
+  changeTaskStage(task.id, dir);
+  openTaskDetail(task.id); // ləğv edilsə quş əvvəlki vəziyyətə qayıtsın
+});
+
 // Stepper Geri/İrəli düymələri — task detal görünüşündə (delegasiya).
 taskDetailBody?.addEventListener("click", (event) => {
   const btn = event.target.closest("[data-stage-action]");
@@ -3776,9 +3815,9 @@ function renderViews() {
   // paneli" yazısı yanlış kontekst verirdi.
   const shellTitle = document.querySelector('.top-shell h1[data-i18n="appTitle"]');
   if (shellTitle) {
-    const perView = { teams: "teamsViewTitle" };
-    const key = perView[currentView];
-    shellTitle.textContent = key ? text(key) : text("appTitle");
+    // Lovable Topbar: başlıq = aktiv görünüşün adı (sidebar bəndi ilə eyni).
+    const tabLabel = document.querySelector(`.view-tab[data-view="${currentView}"] > span:last-child`)?.textContent?.trim();
+    shellTitle.textContent = tabLabel || text("appTitle");
   }
   if (currentView === "teams") renderTeamsView();
   if (typeof ensureChatWidget === "function") ensureChatWidget();
@@ -7158,10 +7197,12 @@ function handleDash27Click(event) {
 document.querySelector("#dash27Head")?.addEventListener("click", handleDash27Click);
 document.querySelector("#dash27")?.addEventListener("click", handleDash27Click);
 dash27CmdList?.addEventListener("click", handleDash27Click);
+document.querySelector("#topSearch")?.addEventListener("click", openDash27Command);
+document.querySelector("#topNewTask")?.addEventListener("click", () => openTaskComposerForProject(projectFilter.value !== "Hamısı" ? projectFilter.value : ""));
 dash27CmdInput?.addEventListener("input", renderDash27Command);
 dash27Cmd?.addEventListener("click", (event) => { if (event.target === dash27Cmd) dash27Cmd.close(); });
 document.addEventListener("keydown", (event) => {
-  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k" && currentView === "dashboard" && currentUser) {
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k" && currentUser) {
     event.preventDefault();
     if (dash27Cmd?.open) dash27Cmd.close(); else openDash27Command();
   }
