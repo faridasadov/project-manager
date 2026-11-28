@@ -4569,6 +4569,11 @@ function supabaseUserFromAccessToken(accessToken) {
 async function supabaseRequest(path, options = {}) {
   const cfg = supabaseConfig();
   if (!cfg) throw new Error("Supabase config yoxdur");
+  // Tab saatlarla açıq qalanda access token (1 saat) bitir və yazılar səssizcə
+  // 401 ilə rədd olunurdu → refresh-dən sonra data "itirdi". İndi sessiya ilə
+  // gedən hər sorğudan əvvəl token yoxlanılır, 401-də yenilənib bir dəfə təkrarlanır.
+  const usesSession = options.auth !== false && !options.token && Boolean(supabaseSession?.access_token);
+  if (usesSession && isSupabaseTokenExpired(supabaseSession)) await ensureFreshSupabaseToken();
   const headers = {
     apikey: cfg.anonKey,
     ...(options.skipJsonContentType ? {} : { "content-type": "application/json" }),
@@ -4588,6 +4593,9 @@ async function supabaseRequest(path, options = {}) {
       return [];
     }
     throw new Error("Offline: " + networkErr.message);
+  }
+  if (response.status === 401 && usesSession && !options._authRetried) {
+    if (await ensureFreshSupabaseToken(true)) return supabaseRequest(path, { ...options, _authRetried: true });
   }
   const textBody = await response.text();
   const payload = textBody ? JSON.parse(textBody) : null;
@@ -5417,6 +5425,24 @@ async function refreshSupabaseToken() {
   }
 }
 
+// Paralel sorğular eyni anda refresh etməsin — tək paylaşılan vəd.
+var supabaseRefreshPromise = null;
+function ensureFreshSupabaseToken(force = false) {
+  if (!supabaseSession?.refresh_token) return Promise.resolve(false);
+  if (!force && !isSupabaseTokenExpired(supabaseSession)) return Promise.resolve(true);
+  if (!supabaseRefreshPromise) {
+    supabaseRefreshPromise = refreshSupabaseToken()
+      .then((ok) => {
+        if (!ok && typeof showToast === "function") {
+          showToast("Sessiyanın vaxtı bitib — dəyişikliklər bu cihazda saxlanılıb. Səhifəni yeniləməzdən əvvəl yenidən daxil olun.", 9000);
+        }
+        return ok;
+      })
+      .finally(() => { supabaseRefreshPromise = null; });
+  }
+  return supabaseRefreshPromise;
+}
+
 async function resumeSupabaseSession() {
   if (!canUseSupabase() || !supabaseSession?.access_token) return false;
 
@@ -5550,10 +5576,52 @@ function scheduleSupabaseSave() {
     return;
   }
   clearTimeout(supabaseSaveTimer);
+  supabaseUnsavedChanges = true;
   supabaseSaveTimer = setTimeout(() => {
-    supabaseSaveState().catch((error) => console.warn("Supabase save failed", error));
+    supabaseSaveState()
+      .then(() => { supabaseUnsavedChanges = false; supabaseSaveFailures = 0; })
+      .catch(handleSupabaseSaveFailure);
   }, 500);
 }
+
+// Yazı alınmayanda əvvəl yalnız console.warn idi — istifadəçi bilmirdi, refresh
+// edəndə dəyişiklik itirdi. İndi xəbərdarlıq + avtomatik təkrar cəhd.
+var supabaseUnsavedChanges = false;
+var supabaseSaveFailures = 0;
+function handleSupabaseSaveFailure(error) {
+  console.warn("Supabase save failed", error);
+  supabaseSaveFailures += 1;
+  if (supabaseSaveFailures === 1 && typeof showToast === "function") {
+    showToast("Dəyişiklik serverə yazılmadı — avtomatik yenidən cəhd edilir. Səhifəni yeniləməyin.", 7000);
+  }
+  const delay = Math.min(60000, 5000 * supabaseSaveFailures);
+  clearTimeout(supabaseSaveTimer);
+  supabaseSaveTimer = setTimeout(() => {
+    supabaseSaveState()
+      .then(() => {
+        supabaseUnsavedChanges = false;
+        if (supabaseSaveFailures && typeof showToast === "function") showToast("Dəyişikliklər serverə yazıldı");
+        supabaseSaveFailures = 0;
+      })
+      .catch(handleSupabaseSaveFailure);
+  }, delay);
+}
+
+window.addEventListener("beforeunload", (event) => {
+  if (!supabaseUnsavedChanges) return;
+  event.preventDefault();
+  event.returnValue = "";
+});
+
+// Tab yenidən görünəndə (səhər qayıdanda, yuxudan sonra) tokeni dərhal yenilə
+// və yazılmamış dəyişiklik varsa göndər.
+document.addEventListener("visibilitychange", async () => {
+  if (document.visibilityState !== "visible" || !supabaseSession?.access_token) return;
+  await ensureFreshSupabaseToken();
+  if (supabaseUnsavedChanges && canWriteWorkspaceData()) {
+    flushSupabaseSave().then(() => { supabaseUnsavedChanges = false; }).catch(handleSupabaseSaveFailure);
+  }
+});
 
 // #14 Offline yazı növbəsi. Oflayn edilən dəyişikliklər lokalda saxlanır; onlayn
 // olanda flush edilir. Optimistik kilid + boş-payload klapanı artıq data itkisindən
