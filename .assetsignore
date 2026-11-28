@@ -9,12 +9,22 @@ server.js
 supabase/functions
 supabase/migrations
 supabase/archive
+supabase/config.example.js
+supabase/test-connection.html
 scripts
 uploads
+# Production data backup — HEÇ VAXT public olmamalıdır
+notif-backup
+# DB dump/schema + dizayn/dev artefaktları (frontend istifadə etmir)
+db
+docs
+mobile-screens
+restyle-screens
 *.md
 *.sh
 *.mjs
 package.json
 package-lock.json
 wrangler.toml
+.gitignore
 .assetsignore

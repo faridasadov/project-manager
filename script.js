@@ -4153,13 +4153,24 @@ function render() {
   renderResourceControls();
   renderProjectContextBar();
   renderSummary();
-  renderDashboard();
-  renderProjectsView();
-  renderTaskList();
-  renderKanban();
-  renderCalendar();
-  renderGantt();
-  renderReports();
+  // ── #5 Lazy render — yalnız AKTİV görünüşü render et. ────────────────────────
+  // Əvvəllər hər state dəyişikliyində 7 ağır görünüş birdən render olunurdu
+  // (dashboard, projects, list, kanban, calendar, gantt, reports) — hətta gizli
+  // olanlar da. İndi yalnız currentView-a uyğun renderer işləyir. setView() keçiddə
+  // əvvəlcə currentView-i təyin edir, sonra render() çağırır → keçid təhlükəsizdir.
+  // ⚠️ renderCalendar() İKİ yerə yazır: calendar board + dashboard mini-təqvim
+  // (dashboardCalendar) → ona görə dashboard görünüşündə də çağırılır.
+  // teams görünüşü onsuz da renderViews() içində (renderTeamsView) lazy render olunur.
+  const viewRenderers = {
+    dashboard: () => { renderDashboard(); renderCalendar(); },
+    projects: renderProjectsView,
+    list: renderTaskList,
+    kanban: renderKanban,
+    calendar: renderCalendar,
+    gantt: renderGantt,
+    reports: renderReports,
+  };
+  (viewRenderers[currentView] || renderDashboard)();
   renderActivityLists();
   renderPlatformConsole();
   renderViews();

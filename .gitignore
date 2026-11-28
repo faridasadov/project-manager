@@ -6,3 +6,6 @@ node_modules/
 supabase/.temp/
 uploads/
 !uploads/.gitkeep
+
+# #4 build artefaktı — scripts/build.mjs yaradır, deploy-da təzələnir
+app.bundle.js

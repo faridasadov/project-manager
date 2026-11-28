@@ -9,6 +9,9 @@
   "scripts": {
     "start": "node server.js",
     "test": "node --check script.js && node test-runner.mjs",
+    "build": "node scripts/build.mjs",
+    "deploy": "node scripts/deploy.mjs",
+    "deploy:stamp": "node scripts/deploy.mjs --no-publish",
     "test:backend": "node scripts/backend-smoke.mjs",
     "test:tenant": "node scripts/tenant-simulation.mjs",
     "backup:json": "node scripts/backup-json.mjs",

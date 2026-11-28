@@ -1,37 +1,12 @@
 // Project Manager — Service Worker
 // Strategy: Cache-first for static assets, network-only for API calls
 
-const CACHE = "pm-v193";
+const CACHE = "pm-v200";
 const STATIC = [
   "./",
   "./index.html",
-  "./modules/state.js",
-  "./modules/translations.js",
-  "./modules/ids.js",
-  "./modules/crypto.js",
-  "./modules/seed-data.js",
-  "./modules/utils.js",
-  "./modules/labels.js",
-  "./modules/format.js",
-  "./modules/normalize.js",
-  "./modules/storage.js",
-  "./modules/tenant.js",
-  "./modules/scope.js",
-  "./modules/dependencies.js",
-  "./modules/notifications.js",
-  "./modules/company.js",
-  "./modules/governance.js",
-  "./modules/permissions.js",
-  "./modules/project-crud.js",
-  "./modules/metrics.js",
-  "./modules/lookups.js",
-  "./modules/option-builders.js",
-  "./modules/render-markup.js",
-  "./modules/project-chat.js",
-  "./modules/hero-signal-field.js",
-  "./modules/glide-reveal.js",
+  "./app.bundle.js",
   "./modules/vendor/motion.js",
-  "./script.js",
   "./styles.css",
   "./manifest.json",
   "./supabase/supabase-config.js"
