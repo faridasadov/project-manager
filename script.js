@@ -1563,6 +1563,7 @@ function openAdminPanel() {
   if (companyInput) companyInput.value = currentCompanyName();
   fetchAuditLogs();
   fetchMailHistory();
+  if (teamSupabaseActive()) loadPendingMembers();
 }
 
 function currentCompanyName() {
@@ -5168,9 +5169,12 @@ async function supabaseLoginWorkspace(email, password) {
     role: profile.profile_json?.appRole || profile.role || "admin"
   });
   await supabaseLoadWorkspaceState(workspace.id);
-  await supabaseLoadSettings(workspace.id);
-  await syncSupabaseAuditLogs();
-  await syncSupabaseNotifications();
+  // Bir-birindən asılı olmayan sorğular paralel — ardıcıl await login-i ~1.5 s uzadırdı.
+  await Promise.all([
+    supabaseLoadSettings(workspace.id),
+    syncSupabaseAuditLogs(),
+    syncSupabaseNotifications()
+  ]);
   supabaseRealtimeConnect(workspace.id);
   return currentUser;
 }
@@ -5349,9 +5353,12 @@ async function supabaseCompleteSession(session) {
     role: profile.profile_json?.appRole || profile.role || "admin"
   });
   await supabaseLoadWorkspaceState(workspace.id);
-  await supabaseLoadSettings(workspace.id);
-  await syncSupabaseAuditLogs();
-  await syncSupabaseNotifications();
+  // Bir-birindən asılı olmayan sorğular paralel — ardıcıl await login-i ~1.5 s uzadırdı.
+  await Promise.all([
+    supabaseLoadSettings(workspace.id),
+    syncSupabaseAuditLogs(),
+    syncSupabaseNotifications()
+  ]);
   supabaseRealtimeConnect(workspace.id);
   return currentUser;
 }
@@ -5415,9 +5422,11 @@ async function resumeSupabaseSession() {
   // növbəti importBackup ilə itirdi).
   await refreshWorkspaceGate(supabaseWorkspaceId);
   await supabaseLoadWorkspaceState(supabaseWorkspaceId);
-  await supabaseLoadSettings(supabaseWorkspaceId);
-  await syncSupabaseAuditLogs();
-  await syncSupabaseNotifications();
+  await Promise.all([
+    supabaseLoadSettings(supabaseWorkspaceId),
+    syncSupabaseAuditLogs(),
+    syncSupabaseNotifications()
+  ]);
   supabaseRealtimeConnect(supabaseWorkspaceId);
   return true;
 }
@@ -8307,7 +8316,9 @@ function renderTeamSupabasePanels() {
   const active = teamSupabaseActive();
   inviteCard.hidden = !active;
   pendingCard.hidden = !active;
-  if (active) loadPendingMembers();
+  // Kart admin panelindədir: hər render()-də yox, yalnız panel açıq olanda yüklə
+  // (əks halda hər state dəyişikliyi Supabase-ə artıq profiles sorğusu göndərirdi).
+  if (active && adminModal.classList.contains("open")) loadPendingMembers();
 }
 
 async function loadPendingMembers() {
