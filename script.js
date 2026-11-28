@@ -2934,31 +2934,36 @@ function openTaskDetail(id) {
   const task = appState.tasks.find((item) => item.id === id);
   if (!task || !taskDetailModal) return;
   const project = appState.projects.find((item) => item.name === task.project);
+  // Lovable task-detail-drawer.tsx: sağdan açılan panel — başlıqda layihə nöqtəsi,
+  // ad, status/prioritet/məsul; gövdədə meta xanaları + bölmə kartları.
+  const hue = projectHue(task.project || "");
+  const owner = resourceLabel(task.owner);
+  const progress = Number(task.progress) || 0;
+  taskDetailModal.style.setProperty("--lv-accent", `hsl(${hue} 62% 42%)`);
+  const kicker = document.querySelector("#taskDetailKicker");
+  if (kicker) kicker.innerHTML = `<i></i>${escapeHtml(task.project || text("noProject"))}`;
   taskDetailTitle.textContent = task.name;
+  const meta = document.querySelector("#taskDetailMeta");
+  if (meta) meta.innerHTML = `${lvStatusBadge(task.status)}${lvPriorityBadge(task.priority)}
+    <span class="lv-sheet-owner">${lvAvatar(owner, 20)}${escapeHtml(owner || text("noOwner"))}</span>`;
   const relations = renderTaskRelations(task);
   taskDetailBody.innerHTML = `
-    <div class="task-detail-grid">
-      <span><strong>Layihə</strong>${escapeHtml(task.project || "-")}</span>
-      <span><strong>${text("lifecycleStage")}</strong>${escapeHtml(lifecycleLabel(project?.lifecycle))}</span>
-      <span><strong>Status</strong>${escapeHtml(statusLabel(task.status))}</span>
-      <span><strong>Tarix</strong>${shortDate(task.start)} - ${shortDate(task.end)}</span>
-      <span><strong>Plan/Fakt saat</strong>${plannedHoursForTask(task)} / ${actualHoursForTask(task)}</span>
-      <span><strong>İrəliləyiş</strong>${Number(task.progress) || 0}%</span>
+    <div class="lv-meta-grid">
+      <div class="lv-meta"><span>Layihə</span><strong>${escapeHtml(task.project || "-")}</strong></div>
+      <div class="lv-meta"><span>Status</span><strong>${escapeHtml(statusLabel(task.status))}</strong></div>
+      <div class="lv-meta"><span>Tarix aralığı</span><strong>${shortDate(task.start)} – ${shortDate(task.end)}</strong></div>
+      <div class="lv-meta"><span>Plan / Fakt saat</span><strong>${plannedHoursForTask(task)} / ${actualHoursForTask(task)} saat</strong></div>
+      <div class="lv-meta"><span>${text("lifecycleStage")}</span><strong>${escapeHtml(lifecycleLabel(project?.lifecycle))}</strong></div>
+      <div class="lv-meta wide"><div class="lv-progress-label"><span>İrəliləyiş</span><strong>${progress}%</strong></div>${lvProgressBar(progress)}</div>
     </div>
-    <div class="task-detail-section">${renderTaskStageStepper(task)}</div>
-    <div class="tdx">
-      <div class="tdx-col">
-        ${task.acceptanceCriteria ? `<div class="task-detail-section"><h3>${text("acceptanceCriteria")}</h3><p>${escapeHtml(task.acceptanceCriteria)}</p></div>` : ""}
-        ${task.notes ? `<div class="task-detail-section"><h3>Qeyd</h3><p>${escapeHtml(task.notes)}</p></div>` : ""}
-        <div class="task-detail-section">${renderComments(task)}</div>
-      </div>
-      <div class="tdx-col">
-        ${relations ? `<div class="task-detail-section">${relations}</div>` : ""}
-        ${renderWatchers(task)}
-        ${renderChecklist(task)}
-        <div class="task-detail-section"><h3>Vaxt jurnalı</h3>${renderTimeEntries(task)}</div>
-      </div>
-    </div>
+    ${renderTaskStageStepper(task)}
+    ${relations ? `<div class="task-detail-section">${relations}</div>` : ""}
+    ${renderWatchers(task)}
+    ${renderChecklist(task)}
+    ${task.acceptanceCriteria ? `<div class="task-detail-section"><h3>${text("acceptanceCriteria")}</h3><p>${escapeHtml(task.acceptanceCriteria)}</p></div>` : ""}
+    ${task.notes ? `<div class="task-detail-section"><h3>Qeyd</h3><p>${escapeHtml(task.notes)}</p></div>` : ""}
+    <div class="task-detail-section">${renderComments(task)}</div>
+    <div class="task-detail-section"><h3>Vaxt jurnalı</h3>${renderTimeEntries(task)}</div>
   `;
   raiseModal(taskDetailModal);
   taskDetailModal.classList.add("open");
@@ -3666,41 +3671,46 @@ function canChangeTaskStage(task) {
 // 7 addım: order→…→reporting. Tamamlanan ✓, cari işıqlı, gələcək solğun.
 // Geri/İrəli yalnız icazəlilərə (canChangeTaskStage). Detal görünüşündə.
 function renderTaskStageStepper(task) {
+  // Lovable project-detail-drawer.tsx: "Mərhələ prosesi" kartı (sayğac, qutuda
+  // stepper, Cari mərhələ + Geri/İrəli) və ayrıca "Mərhələ tarixçəsi" kartı.
   const idx = Math.max(0, PROJECT_STAGES.indexOf(task.stage || "order"));
   const canEdit = canChangeTaskStage(task);
+  const last = PROJECT_STAGES.length - 1;
+  const check = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
   const steps = PROJECT_STAGES.map((key, i) => {
     const cls = i < idx ? "done" : i === idx ? "active" : "todo";
-    return `<li class="psx-step ${cls}">
-      <span class="psx-node">${i < idx ? "✓" : i + 1}</span>
-      <span class="psx-label">${escapeHtml(stageLabel(key))}</span>
+    return `<li class="lv-step ${cls}">
+      ${i > 0 ? `<span class="lv-step-line left ${i <= idx ? "on" : ""}" aria-hidden="true"></span>` : ""}
+      ${i < last ? `<span class="lv-step-line right ${i < idx ? "on" : ""}" aria-hidden="true"></span>` : ""}
+      <span class="lv-step-node">${i < idx ? check : i + 1}</span>
+      <span class="lv-step-label">${escapeHtml(stageLabel(key))}</span>
     </li>`;
   }).join("");
   const controls = canEdit ? `
-    <div class="psx-controls">
-      <button type="button" class="psx-btn" data-stage-action="back" data-id="${escapeHtml(task.id)}" ${idx === 0 ? "disabled" : ""}>← ${text("stageBack")}</button>
-      <button type="button" class="psx-btn psx-btn-primary" data-stage-action="next" data-id="${escapeHtml(task.id)}" ${idx === PROJECT_STAGES.length - 1 ? "disabled" : ""}>${text("stageForward")} →</button>
+    <div class="lv-stage-btns">
+      <button type="button" class="lv-stage-btn" data-stage-action="back" data-id="${escapeHtml(task.id)}" ${idx === 0 ? "disabled" : ""}>← ${text("stageBack")}</button>
+      <button type="button" class="lv-stage-btn primary" data-stage-action="next" data-id="${escapeHtml(task.id)}" ${idx === last ? "disabled" : ""}>${text("stageForward")} →</button>
     </div>` : "";
-  const history = (task.stageHistory || []).slice().reverse().slice(0, 8).map((h) => `
-    <li class="psx-hist-item">
-      <span class="psx-hist-num">${(PROJECT_STAGES.indexOf(h.stage) + 1) || "•"}</span>
-      <div class="psx-hist-main">
-        <div class="psx-hist-head"><strong>${escapeHtml(stageLabel(h.stage))}</strong> <span>· ${escapeHtml(shortDate(h.at) || "")}</span></div>
-        <div class="psx-hist-sub">${escapeHtml(h.by || "")}${h.note ? " — " + escapeHtml(h.note) : ""}</div>
+  const history = (task.stageHistory || []).slice().reverse().slice(0, 8).map((h) => {
+    const who = h.by || "";
+    return `<li>
+      <span class="lv-hist-num">${(PROJECT_STAGES.indexOf(h.stage) + 1) || "•"}</span>
+      <div class="lv-hist-card">
+        <div class="lv-hist-head"><strong>${escapeHtml(stageLabel(h.stage))}</strong><span>· ${escapeHtml(shortDate(String(h.at || "").slice(0, 10)) || "")}</span></div>
+        <div class="lv-hist-sub">${who ? lvAvatar(who, 20) : ""}<span>${escapeHtml(who)}${h.note ? " — " + escapeHtml(h.note) : ""}</span></div>
       </div>
-    </li>`).join("");
+    </li>`;
+  }).join("");
   return `
-    <div class="psx">
-      <div class="psx-top">
-        <span class="psx-title">${text("stageProcessTitle")}</span>
-        <span class="psx-count">${idx + 1}/${PROJECT_STAGES.length}</span>
-      </div>
-      <ol class="psx-track">${steps}</ol>
-      <div class="psx-foot">
-        <span class="psx-current">${text("stageCurrent")}: <strong>${escapeHtml(stageLabel(PROJECT_STAGES[idx]))}</strong></span>
+    <section class="task-detail-section lv-stage-card">
+      <h3 class="lv-sec-title"><span>${text("stageProcessTitle")}</span><small>${idx + 1}/${PROJECT_STAGES.length}</small></h3>
+      <div class="lv-stepper-box"><ol class="lv-stepper">${steps}</ol></div>
+      <div class="lv-stage-foot">
+        <span class="lv-stage-current">${text("stageCurrent")}: <strong>${escapeHtml(stageLabel(PROJECT_STAGES[idx]))}</strong></span>
         ${controls}
       </div>
-      ${history ? `<div class="psx-hist"><div class="psx-hist-title">${text("stageHistoryTitle")}</div><ul class="psx-hist-list">${history}</ul></div>` : ""}
-    </div>`;
+    </section>
+    ${history ? `<section class="task-detail-section"><h3>${text("stageHistoryTitle")}</h3><ul class="lv-stage-hist">${history}</ul></section>` : ""}`;
 }
 
 // Mərhələ dəyişimi: bir addım irəli/geri (atlamaq olmaz), icazə + qeyd + audit.
@@ -7413,7 +7423,60 @@ function handleCalendarClick(event) {
   if (!button) return;
   selectedCalendarDay = button.dataset.calendarDay;
   renderCalendar();
+  if (calendarTasksForDate(selectedCalendarDay).length) openCalendarDayDrawer(selectedCalendarDay);
 }
+
+// Günün taskları paneli: taska klik → panel bağlanır, task detalı açılır.
+const calDayDrawer = document.querySelector("#calDayDrawer");
+
+function openCalendarDayDrawer(date) {
+  if (!calDayDrawer) return;
+  const tasks = calendarTasksForDate(date)
+    .sort((a, b) => (getProject(a) || "").localeCompare(getProject(b) || "", "az") || parseDate(a.end) - parseDate(b.end));
+  const d = new Date(date + "T00:00:00");
+  const table = GANTT_MONTH_NAMES[currentLanguage];
+  document.querySelector("#calDayKicker").textContent = `${tasks.length} task`;
+  document.querySelector("#calDayTitle").textContent = table
+    ? `${d.getDate()} ${table.long[d.getMonth()]} ${d.getFullYear()}`
+    : d.toLocaleDateString(translations[currentLanguage].locale, { day: "numeric", month: "long", year: "numeric" });
+  document.querySelector("#calDayList").innerHTML = tasks.map((task) => {
+    const proj = getProject(task) || text("noProject");
+    const owner = resourceLabel(task.owner);
+    const progress = Number(task.progress) || 0;
+    const due = task.end === date;
+    return `
+      <button type="button" class="lv-day-task" data-cal-open-task="${escapeHtml(task.id)}" style="--lv-accent:hsl(${projectHue(proj)} 62% 42%)">
+        <span class="lv-sheet-kicker"><i></i>${escapeHtml(proj)}</span>
+        <span class="lv-day-title">${escapeHtml(task.name)}</span>
+        <span class="lv-badges">${lvStatusBadge(task.status)}${lvPriorityBadge(task.priority)}${due ? `<span class="lv-badge lv-warning"><i></i>Son tarix bu gün</span>` : ""}</span>
+        <span class="lv-day-foot">
+          <span class="lv-sheet-owner">${lvAvatar(owner, 20)}${escapeHtml(owner || text("noOwner"))}</span>
+          <span class="lv-muted-xs">${shortDate(task.start)} – ${shortDate(task.end)} · ${progress}%</span>
+        </span>
+        ${lvProgressBar(progress)}
+      </button>`;
+  }).join("");
+  calDayDrawer.hidden = false;
+  requestAnimationFrame(() => calDayDrawer.classList.add("open"));
+  calDayDrawer.querySelector("[data-cal-open-task]")?.focus();
+}
+
+function closeCalendarDayDrawer() {
+  if (!calDayDrawer || calDayDrawer.hidden) return;
+  calDayDrawer.classList.remove("open");
+  calDayDrawer.hidden = true;
+}
+
+calDayDrawer?.addEventListener("click", (event) => {
+  if (event.target.closest("[data-cal-drawer-close]")) { closeCalendarDayDrawer(); return; }
+  const item = event.target.closest("[data-cal-open-task]");
+  if (!item) return;
+  closeCalendarDayDrawer();
+  openTaskDetail(item.dataset.calOpenTask);
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && calDayDrawer && !calDayDrawer.hidden) closeCalendarDayDrawer();
+});
 function syncCalendarRangeFromInputs(source) {
   calendarRange = {
     start: source.start.value || calendarRange.start,

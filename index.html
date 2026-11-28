@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
-  <link rel="stylesheet" href="styles.css?v=202611281652-1ef18ee">
+  <link rel="stylesheet" href="styles.css?v=202611281700-42fd903">
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#136f63">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -752,13 +752,29 @@
         <div class="modal-backdrop" data-task-detail-close="true"></div>
         <aside class="task-detail-panel" role="dialog" aria-modal="true" aria-labelledby="taskDetailTitle">
           <div class="modal-head">
-            <div>
-              <p class="kicker">Task detalı</p>
+            <div class="lv-sheet-head">
+              <p id="taskDetailKicker" class="lv-sheet-kicker">Task detalı</p>
               <h2 id="taskDetailTitle">Task</h2>
+              <div id="taskDetailMeta" class="lv-badges"></div>
             </div>
             <button id="closeTaskDetail" class="icon-button" type="button" aria-label="Bağla">×</button>
           </div>
           <div id="taskDetailBody" class="task-detail-body"></div>
+        </aside>
+      </div>
+
+      <!-- Təqvim: günün taskları — sağdan açılan panel (Lovable Sheet üslubu) -->
+      <div id="calDayDrawer" class="lv-drawer" hidden>
+        <div class="lv-drawer-backdrop" data-cal-drawer-close></div>
+        <aside class="lv-drawer-panel" role="dialog" aria-modal="true" aria-labelledby="calDayTitle">
+          <header class="lv-drawer-head">
+            <div class="lv-sheet-head">
+              <p class="lv-sheet-kicker" id="calDayKicker">Təqvim</p>
+              <h2 id="calDayTitle">Gün</h2>
+            </div>
+            <button type="button" class="icon-button" data-cal-drawer-close aria-label="Bağla">×</button>
+          </header>
+          <div id="calDayList" class="lv-drawer-body"></div>
         </aside>
       </div>
 
@@ -2035,10 +2051,10 @@
   <script src="supabase/supabase-config.js"></script>
   <!-- #4 bundle: 27 modul + script.js → tək fayl (scripts/build.mjs ilə yaradılır). -->
   <!-- Mənbələr modules/*.js + script.js-də redaktə olunur, sonra `npm run build`. -->
-  <script src="app.bundle.js?v=202611281652-1ef18ee"></script>
+  <script src="app.bundle.js?v=202611281700-42fd903"></script>
   <!-- vanilla Motion (framer-motion sibling) — KPI count-up & spring mikro-interaksiyalar -->
   <script type="module">
-    import { animate } from "./modules/vendor/motion.js?v=202611281652-1ef18ee";
+    import { animate } from "./modules/vendor/motion.js?v=202611281700-42fd903";
     window.motionAnimate = animate;
   </script>
 </body>

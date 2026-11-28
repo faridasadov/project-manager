@@ -10181,3 +10181,120 @@ body.dark-mode #calendarBoard .cal-chip { color: hsl(var(--proj-hue) 62% 70%); }
 #teamsGrid .lv-team .team-card-chevron { position: absolute; top: 44px; right: 20px; }
 #teamsGrid .lv-team .team-card-titles { width: 100%; padding-bottom: 0; }
 #reportsView .rep-bar-set > * { border-radius: 6px 6px 0 0; }
+
+/* LOVABLE — Task detalı = sağdan açılan Sheet (task-detail-drawer.tsx) */
+#taskDetailModal.task-detail-shell { align-items: stretch; justify-content: flex-end; padding: 0; }
+#taskDetailModal .modal-backdrop { background: rgb(0 0 0 / 0.45); }
+#taskDetailModal .task-detail-panel {
+  position: fixed; top: 0; right: 0; bottom: 0; left: auto; display: flex; flex-direction: column;
+  width: min(576px, 100vw); max-width: none; max-height: none; height: 100vh; margin: 0; padding: 0;
+  overflow: hidden; border: 0; border-left: 1px solid var(--d-border); border-radius: 0;
+  background: var(--d-bg); color: var(--d-fg); box-shadow: -24px 0 48px -24px rgb(0 0 0 / 0.35); transform: none;
+}
+#taskDetailModal.open .task-detail-panel { animation: lvSheetIn 0.3s cubic-bezier(0.32, 0.72, 0, 1); }
+@keyframes lvSheetIn { from { transform: translateX(100%); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { #taskDetailModal.open .task-detail-panel { animation: none; } }
+#taskDetailModal .modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin: 0; padding: 20px; border-bottom: 1px solid var(--d-border); background: color-mix(in oklab, var(--d-card) 60%, transparent); backdrop-filter: blur(24px); }
+.lv-sheet-head { display: grid; gap: 12px; min-width: 0; }
+.lv-sheet-kicker { display: flex; align-items: center; gap: 8px; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; font-weight: 500; letter-spacing: 0.05em; text-transform: uppercase; color: var(--d-muted-fg); }
+.lv-sheet-kicker i { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--lv-accent); }
+#taskDetailModal #taskDetailTitle { margin: 0; font-size: 18px; font-weight: 700; line-height: 1.35; letter-spacing: -0.015em; color: var(--d-fg); }
+.lv-sheet-owner { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--d-muted-fg); }
+.lv-sheet-owner .lv-avatar { font-size: 9px; }
+#taskDetailModal #closeTaskDetail { flex: none; width: 32px; height: 32px; border-radius: 8px; }
+#taskDetailModal .task-detail-body { display: grid; flex: 1; align-content: start; gap: 16px; overflow-y: auto; padding: 20px; }
+.lv-meta-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+@media (min-width: 640px) { .lv-meta-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.lv-meta { min-width: 0; padding: 12px; border: 1px solid var(--d-border); border-radius: 12px; background: color-mix(in oklab, var(--d-bg) 60%, transparent); }
+.lv-meta.wide { grid-column: 1 / -1; }
+.lv-meta > span { display: block; font-size: 11px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--d-muted-fg); }
+.lv-meta > strong { display: block; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 600; }
+.lv-meta .lv-progress-label { margin-bottom: 8px; }
+.lv-meta .lv-progress-label span { font-size: 11px; letter-spacing: 0.05em; text-transform: uppercase; }
+/* Bölmələr = Lovable Section kartları */
+#taskDetailModal .task-detail-body > .task-detail-section,
+#taskDetailModal .task-detail-body > .watchers-section,
+#taskDetailModal .task-detail-body > .checklist-section {
+  margin: 0; padding: 16px; border: 1px solid var(--d-border); border-radius: 16px; background: var(--d-card);
+  box-shadow: 0 1px 2px 0 color-mix(in oklab, black 4%, transparent), 0 8px 24px -12px color-mix(in oklab, black 10%, transparent);
+}
+#taskDetailModal .task-detail-body h3, #taskDetailModal .task-detail-body h4 { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 14px; font-weight: 600; letter-spacing: -0.01em; color: var(--d-fg); }
+#taskDetailModal .task-detail-body > * > h3::before { content: ""; width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--d-primary); }
+#taskDetailModal .checklist-item { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border: 1px solid var(--d-border); border-radius: 12px; background: color-mix(in oklab, var(--d-bg) 60%, transparent); }
+#taskDetailModal .checklist-item input { accent-color: var(--d-primary); }
+#taskDetailModal .checklist-item.done span { color: var(--d-muted-fg); text-decoration: line-through; }
+#taskDetailModal .watcher-chip { display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px; border: 1px solid var(--d-border); border-radius: 999px; background: color-mix(in oklab, var(--d-bg) 60%, transparent); font-size: 12px; font-weight: 500; }
+#taskDetailModal :is(input[type="text"], textarea) { border-radius: 12px; }
+
+/* Təqvim — günün taskları paneli (Lovable Sheet) */
+.lv-drawer { position: fixed; inset: 0; z-index: 2000; }
+.lv-drawer[hidden] { display: none; }
+.lv-drawer-backdrop { position: absolute; inset: 0; background: rgb(0 0 0 / 0.45); }
+.lv-drawer-panel { position: absolute; top: 0; right: 0; bottom: 0; display: flex; flex-direction: column; width: min(480px, 100vw); border-left: 1px solid var(--d-border); background: var(--d-bg); color: var(--d-fg); box-shadow: -24px 0 48px -24px rgb(0 0 0 / 0.35); }
+.lv-drawer.open .lv-drawer-panel { animation: lvSheetIn 0.3s cubic-bezier(0.32, 0.72, 0, 1); }
+@media (prefers-reduced-motion: reduce) { .lv-drawer.open .lv-drawer-panel { animation: none; } }
+.lv-drawer-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 20px; border-bottom: 1px solid var(--d-border); background: color-mix(in oklab, var(--d-card) 60%, transparent); }
+.lv-drawer-head h2 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.015em; }
+.lv-drawer-head .icon-button { flex: none; width: 32px; height: 32px; border-radius: 8px; }
+.lv-drawer-body { display: grid; align-content: start; gap: 10px; overflow-y: auto; padding: 16px 20px 20px; }
+.lv-day-task { display: grid; gap: 8px; width: 100%; padding: 14px; border: 1px solid var(--d-border); border-radius: 16px; background: var(--d-card); color: var(--d-fg); font: inherit; text-align: left; cursor: pointer; box-shadow: 0 1px 2px 0 color-mix(in oklab, black 4%, transparent); transition: transform 0.15s, border-color 0.15s; }
+.lv-day-task:hover { transform: translateY(-2px); border-color: color-mix(in oklab, var(--lv-accent) 45%, transparent); }
+.lv-day-task:focus-visible { outline: 2px solid var(--d-ring); outline-offset: 2px; }
+.lv-day-title { font-size: 14px; font-weight: 600; line-height: 1.35; }
+.lv-day-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.lv-day-task .lv-progress { height: 4px; }
+#taskDetailModal .task-detail-body { grid-template-columns: minmax(0, 1fr); overflow-x: hidden; }
+#taskDetailModal .task-detail-body > * { min-width: 0; }
+#taskDetailModal .task-detail-body > .task-detail-section { overflow-x: auto; }
+#taskDetailModal .task-detail-body > .task-detail-section { overflow: visible; max-height: none; }
+#taskDetailModal .psx-track { overflow-x: auto; }
+#taskDetailModal .task-detail-section :is(.comment-list, .comments-list, .checklist-list, .time-entry-list) { max-height: none; overflow: visible; }
+#taskDetailModal .psx { max-width: 100%; overflow-x: auto; }
+#calDayList .lv-day-task { display: grid; height: auto; min-height: 0; max-height: none; justify-items: stretch; align-items: start; white-space: normal; line-height: 1.35; }
+#calDayList .lv-day-task > * { min-width: 0; }
+#calendarBoard .calendar-day .cal-daynum { width: auto; min-width: 24px; padding: 0 5px; border-radius: 999px; white-space: nowrap; }
+
+/* LOVABLE — Mərhələ prosesi + tarixçə (project-detail-drawer.tsx) */
+#taskDetailModal .lv-sec-title { justify-content: space-between; }
+#taskDetailModal .lv-sec-title > span { display: flex; align-items: center; gap: 8px; }
+#taskDetailModal .lv-sec-title > span::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--d-primary); }
+#taskDetailModal .lv-stage-card > h3::before { display: none; }
+#taskDetailModal .lv-sec-title small { font-size: 12px; font-weight: 400; font-variant-numeric: tabular-nums; color: var(--d-muted-fg); }
+.lv-stepper-box { padding: 16px; border: 1px solid var(--d-border); border-radius: 12px; background: color-mix(in oklab, var(--d-bg) 60%, transparent); }
+.lv-stepper { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.lv-step { position: relative; display: flex; min-width: 0; align-items: center; gap: 12px; }
+.lv-step-line { display: none; position: absolute; top: 16px; height: 1px; width: 50%; background: var(--d-border); }
+.lv-step-line.left { left: 0; }
+.lv-step-line.right { left: 50%; }
+.lv-step-line.on { background: color-mix(in oklab, var(--d-primary) 50%, transparent); }
+.lv-step-node { position: relative; z-index: 1; display: grid; flex: none; place-items: center; width: 32px; height: 32px; border: 1px solid var(--d-border); border-radius: 50%; background: var(--d-muted); color: var(--d-muted-fg); font-size: 12px; font-weight: 600; transition: all 0.3s; }
+.lv-step-node svg { width: 16px; height: 16px; }
+.lv-step.done .lv-step-node { border-color: var(--d-primary); background: var(--d-primary); color: var(--d-primary-fg); }
+.lv-step.active .lv-step-node { border-color: var(--d-primary); background: var(--d-bg); color: var(--d-primary); box-shadow: 0 0 0 4px color-mix(in oklab, var(--d-primary) 15%, transparent), 0 1px 2px color-mix(in oklab, var(--d-primary) 25%, transparent); }
+.lv-step-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--d-muted-fg); }
+.lv-step.done .lv-step-label { color: color-mix(in oklab, var(--d-fg) 80%, transparent); }
+.lv-step.active .lv-step-label { font-weight: 600; color: var(--d-fg); }
+@media (min-width: 520px) {
+  .lv-stepper { flex-direction: row; align-items: flex-start; }
+  .lv-step { flex: 1; flex-direction: column; gap: 8px; text-align: center; }
+  .lv-step-line { display: block; }
+  .lv-step-label { width: 100%; }
+}
+.lv-stage-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; }
+.lv-stage-current { font-size: 12px; color: var(--d-muted-fg); }
+.lv-stage-current strong { font-weight: 600; color: var(--d-fg); }
+.lv-stage-btns { display: flex; align-items: center; gap: 8px; }
+.lv-stage-btn { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border: 0; border-radius: 12px; background: var(--d-muted); color: var(--d-fg); font: inherit; font-size: 12px; font-weight: 500; cursor: pointer; box-shadow: none; }
+.lv-stage-btn.primary { background: var(--d-primary); color: var(--d-primary-fg); box-shadow: 0 1px 2px color-mix(in oklab, var(--d-primary) 25%, transparent); }
+.lv-stage-btn.primary:hover:not(:disabled) { background: color-mix(in oklab, var(--d-primary) 90%, black); }
+.lv-stage-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.lv-stage-hist { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.lv-stage-hist li { display: flex; gap: 12px; padding-left: 4px; }
+.lv-hist-num { display: grid; flex: none; place-items: center; width: 24px; height: 24px; margin-top: 4px; border-radius: 50%; background: color-mix(in oklab, var(--d-primary) 10%, transparent); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--d-primary) 20%, transparent); color: var(--d-primary); font-size: 11px; font-weight: 600; }
+.lv-hist-card { flex: 1; min-width: 0; padding: 8px 12px; border: 1px solid var(--d-border); border-radius: 12px; background: color-mix(in oklab, var(--d-bg) 60%, transparent); }
+.lv-hist-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 14px; }
+.lv-hist-head strong { font-weight: 600; }
+.lv-hist-head span { font-size: 12px; color: var(--d-muted-fg); }
+.lv-hist-sub { display: flex; align-items: center; gap: 8px; margin-top: 4px; min-width: 0; }
+.lv-hist-sub > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: var(--d-muted-fg); }
+.lv-hist-sub .lv-avatar { font-size: 9px; }
