@@ -9673,7 +9673,7 @@ body.dark-mode .novo-sidebar .sidebar-menu .view-tab.active .menu-icon{ color: o
    Lovable "Layihə Vizual" src/routes/index.tsx + src/styles.css-in birə-bir
    köçürməsi. Tokenlər Lovable-dakı oklch dəyərləridir (yalnız dashboard-a aid).
    ═══════════════════════════════════════════════════════════════════════════ */
-#dashboardView {
+body {
   --d-bg: oklch(0.99 0.005 150);
   --d-fg: oklch(0.18 0.02 250);
   --d-card: oklch(1 0 0);
@@ -9688,7 +9688,7 @@ body.dark-mode .novo-sidebar .sidebar-menu .view-tab.active .menu-icon{ color: o
   --d-border: oklch(0.92 0.008 250);
   --d-ring: oklch(0.52 0.12 175);
 }
-body.dark-mode #dashboardView {
+body.dark-mode {
   --d-bg: oklch(0.16 0.015 250);
   --d-fg: oklch(0.96 0.005 250);
   --d-card: oklch(0.21 0.018 250);
@@ -9985,3 +9985,102 @@ i.primary { background: var(--d-primary); }
 #dash27 .d27-kpi-value strong.kpi-num, #dash27 .d27-kpi-value strong { color: var(--d-fg); }
 .d27-more { align-self: flex-start; margin-top: 8px; padding: 6px 10px; border: 0; border-radius: 8px; background: none; color: var(--d-primary); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; }
 .d27-more:hover { background: color-mix(in oklab, var(--d-primary) 10%, transparent); }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   LOVABLE GÖRÜNÜŞLƏR — Layihələr + Tasklar (modules/lovable-ui.js + render-markup)
+   Lovable layiheler.tsx / tasklar.tsx / ui-bits.tsx-in birə-bir köçürməsi.
+   ═══════════════════════════════════════════════════════════════════════════ */
+.lv-ic { width: 14px; height: 14px; flex: none; }
+
+/* ui-bits */
+.lv-badge { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 500; white-space: nowrap; box-shadow: inset 0 0 0 1px var(--lv-ring, transparent); }
+.lv-badge > i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: 0.8; }
+.lv-badge.lv-prio { padding: 2px 8px; font-size: 11px; }
+.lv-muted { background: var(--d-muted); color: var(--d-muted-fg); --lv-ring: var(--d-border); }
+.lv-primary { background: color-mix(in oklab, var(--d-primary) 10%, transparent); color: var(--d-primary); --lv-ring: color-mix(in oklab, var(--d-primary) 25%, transparent); }
+.lv-warning { background: color-mix(in oklab, var(--d-warning) 15%, transparent); color: var(--d-warning-text); --lv-ring: color-mix(in oklab, var(--d-warning) 40%, transparent); }
+.lv-success { background: color-mix(in oklab, var(--d-success) 15%, transparent); color: var(--d-success); --lv-ring: color-mix(in oklab, var(--d-success) 30%, transparent); }
+.lv-destructive { background: color-mix(in oklab, var(--d-destructive) 10%, transparent); color: var(--d-destructive); --lv-ring: color-mix(in oklab, var(--d-destructive) 25%, transparent); }
+.lv-info { background: color-mix(in oklab, oklch(0.6 0.15 240) 10%, transparent); color: oklch(0.6 0.15 240); --lv-ring: color-mix(in oklab, oklch(0.6 0.15 240) 25%, transparent); }
+body.dark-mode .lv-info { color: oklch(0.7 0.15 240); }
+.lv-avatar { display: inline-grid; flex: none; place-items: center; border-radius: 50%; color: #fff; font-size: 11px; font-weight: 600; }
+.lv-avatar.ring { box-shadow: 0 0 0 2px var(--d-card); }
+.lv-avatar.lv-more { background: var(--d-muted) !important; color: var(--d-muted-fg); font-size: 10px; }
+.lv-avatar-group { display: flex; }
+.lv-avatar-group > * + * { margin-left: -8px; }
+.lv-progress { width: 100%; height: 6px; overflow: hidden; border-radius: 999px; background: var(--d-muted); }
+.lv-progress > div { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--lv-accent, var(--d-primary)), color-mix(in oklab, var(--lv-accent, var(--d-primary)) 70%, white)); transition: width 0.7s ease-out; }
+.lv-muted-xs { font-size: 12px; color: var(--d-muted-fg); }
+.lv-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.lv-progress-label { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; font-size: 12px; }
+.lv-progress-label span { color: var(--d-muted-fg); }
+.lv-progress-label strong { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--d-fg); }
+.lv-progress-block.sm .lv-progress-label { margin-bottom: 4px; font-size: 11px; }
+
+/* Səhifə çərçivəsi: Lovable-da panel qutusu yoxdur */
+#projectsView > .panel, #listView > .panel { padding: 0; border: 0; background: transparent; box-shadow: none; }
+#projectsView .section-head h2, #listView .section-head h2 { font-size: 24px; font-weight: 700; letter-spacing: -0.025em; color: var(--d-fg); }
+#projectsView .section-head .kicker, #listView .section-head .kicker { color: var(--d-muted-fg); }
+
+/* Layihələr */
+#projectCards.project-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+@media (min-width: 768px) { #projectCards.project-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1280px) { #projectCards.project-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.lv-project { position: relative; display: flex; flex-direction: column; overflow: hidden; padding: 20px; border: 1px solid var(--d-border); border-radius: 16px; background: var(--d-card); color: var(--d-fg); cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; }
+.lv-project:hover { transform: translateY(-4px); box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.05), 0 8px 10px -6px rgb(0 0 0 / 0.05); }
+.lv-project-bar { position: absolute; inset: 0 0 auto; height: 4px; background: linear-gradient(90deg, var(--lv-accent), transparent); }
+.lv-project-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.lv-min { min-width: 0; }
+.lv-accent-chip { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 8px; padding: 2px 8px; border-radius: 999px; background: color-mix(in oklab, var(--lv-accent) 9%, transparent); color: var(--lv-accent); font-size: 11px; font-weight: 500; }
+.lv-accent-chip i { width: 6px; height: 6px; border-radius: 50%; background: var(--lv-accent); }
+.lv-project h3 { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 18px; font-weight: 600; letter-spacing: -0.015em; }
+.lv-open { display: grid; flex: none; place-items: center; width: 32px; height: 32px; border: 1px solid var(--d-border); border-radius: 8px; background: var(--d-bg); color: var(--d-muted-fg); opacity: 0; cursor: pointer; transition: opacity 0.15s, color 0.15s; }
+.lv-open .lv-ic { width: 16px; height: 16px; }
+.lv-project:hover .lv-open, .lv-open:focus-visible { opacity: 1; }
+.lv-open:hover { color: var(--d-fg); }
+.lv-project .lv-badges { margin-top: 12px; }
+.lv-project .lv-progress-block { margin-top: 16px; }
+.lv-project .governance-summary { margin-top: 12px; }
+.lv-project-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--d-border); }
+.lv-date { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--d-muted-fg); }
+.lv-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.lv-actions:empty { display: none; }
+.lv-action, .lv-task .action-button { display: inline-flex; align-items: center; gap: 4px; padding: 6px 10px; border: 1px solid var(--d-border); border-radius: 8px; background: var(--d-bg); color: var(--d-muted-fg); font: inherit; font-size: 12px; font-weight: 500; line-height: 1.2; cursor: pointer; box-shadow: none; transition: border-color 0.15s, color 0.15s; }
+.lv-action:hover, .lv-task .action-button:hover:not(:disabled) { border-color: color-mix(in oklab, var(--d-primary) 40%, transparent); color: var(--d-fg); background: var(--d-bg); }
+.lv-action.lv-danger:hover, .lv-task .action-button.danger-action:hover { border-color: color-mix(in oklab, var(--d-destructive) 40%, transparent); color: var(--d-destructive); }
+.lv-task .action-button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* Tasklar — qruplar */
+#taskList .task-group { margin-bottom: 32px; }
+#taskList .task-group-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; padding: 10px 16px; border: 1px solid hsl(var(--proj-hue) 62% 42% / 0.2); border-radius: 12px; background: linear-gradient(90deg, hsl(var(--proj-hue) 62% 42% / 0.08), transparent); }
+#taskList .task-group-dot { width: 10px; height: 10px; border-radius: 50%; background: hsl(var(--proj-hue) 62% 42%); }
+#taskList .task-group-name { font-size: 14px; font-weight: 600; color: var(--d-fg); }
+#taskList .task-group-count { padding: 2px 8px; border-radius: 999px; background: hsl(var(--proj-hue) 62% 42% / 0.13); color: hsl(var(--proj-hue) 62% 38%); font-size: 11px; font-weight: 500; }
+body.dark-mode #taskList .task-group-count { color: hsl(var(--proj-hue) 62% 70%); }
+#taskList .task-group-body, #taskList:not(:has(.task-group)) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+@media (min-width: 1024px) { #taskList .task-group-body, #taskList:not(:has(.task-group)) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Tasklar — kart */
+.lv-task { position: relative; padding: 16px; border: 1px solid var(--d-border); border-radius: 16px; background: var(--d-card); color: var(--d-fg); transition: transform 0.2s, box-shadow 0.2s; }
+.lv-task:hover { transform: translateY(-2px); box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.07), 0 2px 4px -2px rgb(0 0 0 / 0.07); }
+.lv-task.is-blocked { border-color: color-mix(in oklab, var(--d-warning) 45%, transparent); }
+.lv-task .task-cb-wrap { position: absolute; top: 14px; left: 14px; }
+.lv-task-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding-left: 26px; }
+.lv-task h4 { flex: 1; min-width: 0; margin: 0; font-size: 14px; font-weight: 600; line-height: 1.4; }
+.lv-task .lv-badges { margin-top: 8px; }
+.lv-stage { padding: 2px 8px; border-radius: 999px; background: var(--d-muted); color: var(--d-muted-fg); font-size: 11px; font-weight: 500; }
+.lv-task .lv-progress-block { margin-top: 12px; }
+.lv-task .task-relations { margin-top: 8px; }
+.lv-task .task-card-comment-preview { display: flex; width: 100%; height: 36px; align-items: center; gap: 8px; margin-top: 12px; padding: 0 10px; overflow: hidden; border: 1px solid color-mix(in oklab, var(--d-primary) 15%, transparent); border-radius: 12px; background: color-mix(in oklab, var(--d-primary) 5%, transparent); color: var(--d-fg); font: inherit; font-size: 12px; text-align: left; cursor: pointer; }
+.lv-task .task-card-comment-preview:hover { border-color: color-mix(in oklab, var(--d-primary) 35%, transparent); background: color-mix(in oklab, var(--d-primary) 10%, transparent); }
+.lv-task .tccp-icon { display: inline-flex; color: var(--d-primary); }
+.lv-task .tccp-author { flex: none; font-weight: 600; }
+.lv-task .tccp-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--d-muted-fg); }
+.lv-task .tccp-more { flex: none; padding: 2px 6px; border-radius: 999px; background: color-mix(in oklab, var(--d-primary) 10%, transparent); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--d-primary) 20%, transparent); color: var(--d-primary); font-size: 10px; font-weight: 600; }
+.lv-task-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 16px; }
+.lv-assignee { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.lv-assignee .lv-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--d-muted-fg); }
+.lv-task .task-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; }
+.lv-task .pending-label { font-size: 12px; color: var(--d-warning-text); }
+@media (prefers-reduced-motion: reduce) { .lv-project, .lv-task { transition: none; } .lv-project:hover, .lv-task:hover { transform: none; } }
+#taskList .task-group { --lv-accent: hsl(var(--proj-hue) 62% 42%); }

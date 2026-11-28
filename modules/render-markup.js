@@ -298,7 +298,7 @@ function renderTaskCardComments(task) {
   if (!body) return "";
   return `
     <button class="task-card-comment-preview" type="button" data-action="view" data-id="${escapeHtml(task.id)}" title="${text("comments")}">
-      <span class="tccp-icon" aria-hidden="true">💬</span>
+      <span class="tccp-icon" aria-hidden="true">${lvIcon("message")}</span>
       ${last.author ? `<span class="tccp-author">${escapeHtml(last.author)}:</span>` : ""}
       <span class="tccp-text">${escapeHtml(body)}</span>
       ${comments.length > 1 ? `<span class="tccp-more">+${comments.length - 1}</span>` : ""}
@@ -318,31 +318,31 @@ function renderTaskActions(task) {
   // Silmə YALNIZ admin (Farid: adi user/manager task-da "Sil" düyməsini görməsin
   // və əl çatan olmasın; handler-də də isAdmin gate-i var).
   const canDelete = isAdmin();
-  let actions = `<button class="action-button" type="button" data-action="view" data-id="${task.id}">Bax</button>`;
+  let actions = `<button class="action-button" type="button" data-action="view" data-id="${task.id}">${lvIcon("eye")}Bax</button>`;
   if (task.status === "Bitib") {
     if (manage) {
       actions += `
-        <button class="action-button next-action" type="button" data-action="reopen" data-id="${task.id}">${text("reopen")}</button>`;
+        <button class="action-button next-action" type="button" data-action="reopen" data-id="${task.id}">${lvIcon("rotate")}${text("reopen")}</button>`;
     }
     if (canDelete) {
       actions += `
-        <button class="action-button danger-action" type="button" data-action="delete" data-id="${task.id}">${text("delete")}</button>`;
+        <button class="action-button danger-action" type="button" data-action="delete" data-id="${task.id}">${lvIcon("trash")}${text("delete")}</button>`;
     }
   } else {
     const blocked = isTaskBlocked(task);
     // Tamamla sorğusu / təsdiq: user öz işini irəli apara bilər (canContribute).
     const completionAction = task.completionRequestedAt
-      ? `${canApproveTask(task) ? `<button class="action-button next-action" type="button" data-action="approve-done" data-id="${task.id}">${text("approveDone")}</button>` : `<span class="pending-label">${text("pendingDone")}</span>`}`
-      : `${canContribute() ? `<button class="action-button next-action" type="button" data-action="request-done" data-id="${task.id}" ${blocked ? "disabled" : ""}>${text("doneRequest")}</button>` : ""}`;
+      ? `${canApproveTask(task) ? `<button class="action-button next-action" type="button" data-action="approve-done" data-id="${task.id}">${lvIcon("check")}${text("approveDone")}</button>` : `<span class="pending-label">${text("pendingDone")}</span>`}`
+      : `${canContribute() ? `<button class="action-button next-action" type="button" data-action="request-done" data-id="${task.id}" ${blocked ? "disabled" : ""}>${lvIcon("check")}${text("doneRequest")}</button>` : ""}`;
     if (manage) {
       actions += `
-        <button class="action-button edit-action" type="button" data-action="edit" data-id="${task.id}">${text("edit")}</button>
-        <button class="action-button next-action" type="button" data-action="next" data-id="${task.id}" ${blocked ? "disabled" : ""}>${text("next")}</button>`;
+        <button class="action-button edit-action" type="button" data-action="edit" data-id="${task.id}">${lvIcon("pencil")}${text("edit")}</button>
+        <button class="action-button next-action" type="button" data-action="next" data-id="${task.id}" ${blocked ? "disabled" : ""}>${lvIcon("arrowRight")}${text("next")}</button>`;
     }
     actions += completionAction;
     if (canDelete) {
       actions += `
-        <button class="action-button danger-action" type="button" data-action="delete" data-id="${task.id}">${text("delete")}</button>`;
+        <button class="action-button danger-action" type="button" data-action="delete" data-id="${task.id}">${lvIcon("trash")}${text("delete")}</button>`;
     }
   }
   return `<div class="task-actions">${actions}</div>`;
@@ -483,11 +483,11 @@ function renderKanbanActions(task) {
   } else if (manage) {
     actions = `
         <button class="kb-btn kb-btn-ghost" type="button" data-action="edit" data-id="${task.id}">${icoEdit}${text("edit")}</button>
-        <button class="kb-btn kb-btn-primary" type="button" data-action="next" data-id="${task.id}" ${blocked ? "disabled" : ""}>${text("next")}${icoNext}</button>`;
+        <button class="kb-btn kb-btn-primary" type="button" data-action="next" data-id="${task.id}" ${blocked ? "disabled" : ""}>${lvIcon("arrowRight")}${text("next")}${icoNext}</button>`;
     actions += trashBtn;
   } else if (!task.completionRequestedAt && canContribute()) {
     actions = `
-        <button class="kb-btn kb-btn-primary" type="button" data-action="request-done" data-id="${task.id}" ${blocked ? "disabled" : ""}>${text("doneRequest")}</button>`;
+        <button class="kb-btn kb-btn-primary" type="button" data-action="request-done" data-id="${task.id}" ${blocked ? "disabled" : ""}>${lvIcon("check")}${text("doneRequest")}</button>`;
   }
   return `<div class="kanban-actions">${actions}</div>`;
 }
@@ -848,44 +848,46 @@ function projectCompletion(project, projectTasks) {
 function projectCardMarkup(project) {
   const projectTasks = accessibleTasks().filter((task) => task.project === project.name);
   const done = projectTasks.filter((task) => task.status === "Bitib").length;
-  const active = projectTasks.length - done;
   const percent = projectCompletion(project, projectTasks);
   const managerNames = projectManagers(project).map((user) => user.profile?.fullName || user.username);
   const counts = registerCounts(project.name);
   const nextGate = nextGateForProject(project);
   const lifecycle = project.lifecycle || "Initiation";
-  const hasAlerts = counts.risks > 0 || counts.issues > 0;
+  const chip = project.customerId ? customerLabel(project.customerId) : lifecycleLabel(lifecycle);
+  const name = escapeHtml(project.name);
+  // Lovable layiheler.tsx kartı: üst accent zolaq, müştəri çipi, status/prioritet,
+  // irəliləyiş, tarix + komanda avatarları. Mövcud əməliyyat düymələri aşağıda qalır.
   return `
-      <article class="project-card">
-        <div class="project-card-header">
-          <div class="project-card-titlerow">
-            <h3>${escapeHtml(project.name)}</h3>
-            <div class="project-card-badges">
-              <span class="badge ${statusClass(project.status)}">${statusLabel(project.status)}</span>
-              <span class="badge ${priorityClass(project.priority)}">${priorityLabel(project.priority)}</span>
-              <span class="lifecycle-tag lifecycle-${lifecycle.toLowerCase()}">${escapeHtml(lifecycleLabel(lifecycle))}</span>
-            </div>
+      <article class="lv-project" data-project-card style="--lv-accent:hsl(${projectHue(project.name)} 62% 42%)">
+        <div class="lv-project-bar"></div>
+        <div class="lv-project-top">
+          <div class="lv-min">
+            <span class="lv-accent-chip"><i></i>${escapeHtml(chip)}</span>
+            <h3>${name}</h3>
           </div>
-          <div class="project-card-pct">
-            <strong>${percent}%</strong>
-            <span>tamamlandı</span>
-          </div>
+          <button class="lv-open" type="button" data-project-action="open" data-project="${name}" aria-label="${name} — ${text("openProject")}">${lvIcon("arrowUpRight")}</button>
         </div>
-        <div class="project-card-meta">
-          <span>${escapeHtml(managerNames.join(", ") || text("noOwner"))}</span>
-          <span>📅 ${shortDate(project.start)} – ${shortDate(project.end)}</span>
-          <span>${projectTasks.length} task · ${active} aktiv · ${done} bitmiş</span>
-          ${hasAlerts ? `<span class="proj-meta-alert">Risk: ${counts.risks} &nbsp; Issue: ${counts.issues}</span>` : ""}
+        <div class="lv-badges">
+          ${lvStatusBadge(project.status)}
+          ${lvPriorityBadge(project.priority)}
+          <span class="lv-muted-xs">· ${projectTasks.length} task · ${done} bitmiş</span>
+          ${counts.risks || counts.issues ? `<span class="lv-badge lv-warning">Risk ${counts.risks} · Issue ${counts.issues}</span>` : ""}
         </div>
-        <div class="progress-mini project-progress"><span style="width:${percent}%"></span></div>
+        <div class="lv-progress-block">
+          <div class="lv-progress-label"><span>İrəliləyiş</span><strong>${percent}%</strong></div>
+          ${lvProgressBar(percent)}
+        </div>
         ${renderProjectGovernance(project)}
-        <div class="project-card-actions">
-          <button class="proj-btn proj-primary" type="button" data-project-action="open" data-project="${escapeHtml(project.name)}">${text("openProject")}</button>
-          ${canManageTasks() ? `<button class="proj-btn proj-add" type="button" data-project-action="add-task" data-project="${escapeHtml(project.name)}">${text("addTaskToProject")}</button>` : ""}
-          ${canManageProjects() ? `<button class="proj-btn proj-secondary" type="button" data-project-action="edit" data-project="${escapeHtml(project.name)}">${text("editProject")}</button>` : ""}
-          ${nextGate && canApproveGovernance() ? `<button class="proj-btn proj-gate" type="button" data-project-action="approve-gate" data-gate="${escapeHtml(nextGate)}" data-project="${escapeHtml(project.name)}">✓ ${text("gatesWord")}: ${escapeHtml(gateLabel(nextGate))}</button>` : ""}
-          ${canManageProjects() ? `<button class="proj-btn proj-archive" type="button" data-project-action="archive" data-project="${escapeHtml(project.name)}">${text("archiveProject")}</button>` : ""}
-          ${canManageOrgUsers() ? `<button class="proj-btn proj-danger" type="button" data-project-action="delete" data-project="${escapeHtml(project.name)}">${text("delete")}</button>` : ""}
+        <div class="lv-project-foot">
+          <span class="lv-date">${lvIcon("calendar")}${shortDate(project.start)} – ${shortDate(project.end)}</span>
+          ${lvAvatarGroup(managerNames)}
+        </div>
+        <div class="lv-actions">
+          ${canManageTasks() ? `<button class="lv-action" type="button" data-project-action="add-task" data-project="${name}">${lvIcon("plus")}${text("addTaskToProject")}</button>` : ""}
+          ${canManageProjects() ? `<button class="lv-action" type="button" data-project-action="edit" data-project="${name}">${lvIcon("pencil")}${text("editProject")}</button>` : ""}
+          ${nextGate && canApproveGovernance() ? `<button class="lv-action" type="button" data-project-action="approve-gate" data-gate="${escapeHtml(nextGate)}" data-project="${name}">${lvIcon("check")}${text("gatesWord")}: ${escapeHtml(gateLabel(nextGate))}</button>` : ""}
+          ${canManageProjects() ? `<button class="lv-action" type="button" data-project-action="archive" data-project="${name}">${lvIcon("archive")}${text("archiveProject")}</button>` : ""}
+          ${canManageOrgUsers() ? `<button class="lv-action lv-danger" type="button" data-project-action="delete" data-project="${name}">${lvIcon("trash")}${text("delete")}</button>` : ""}
         </div>
       </article>
     `;
@@ -898,37 +900,38 @@ function projectCardMarkup(project) {
 //   renderTaskCardComments/renderTaskActions, selectedTaskIds (script.js global Set), text.
 function taskCardMarkup(task) {
   const blocked = isTaskBlocked(task);
-  const commentCount = (task.comments || []).length;
   const fileCount = (task.attachments || []).length;
-  const timeEntryCount = (task.timeEntries || []).length;
-  const projectName = getProject(task);
-  const infoChips = [
-    commentCount ? `💬 ${commentCount}` : "",
-    fileCount ? `📎 ${fileCount}` : "",
-    timeEntryCount ? `${timeEntryCount} giriş` : "",
-  ].filter(Boolean);
+  const owner = resourceLabel(task.owner);
+  const progress = Number(task.progress) || 0;
+  const stageNo = (PROJECT_STAGES.indexOf(task.stage || "order") + 1) || 1;
+  // Lovable tasklar.tsx kartı: başlıq + prioritet, status + tarix, irəliləyiş,
+  // son şərh, məsul + əməliyyatlar. Seçim checkbox-u və mərhələ çipi saxlanılıb.
   return `
-    <article class="task-card ${blocked ? "blocked-task" : ""}" data-task-card-id="${escapeHtml(task.id)}">
+    <article class="lv-task ${blocked ? "is-blocked" : ""}" data-task-card-id="${escapeHtml(task.id)}">
       <label class="task-cb-wrap" title="Seç" aria-label="Seç">
         <input type="checkbox" class="task-select-cb" data-task-id="${escapeHtml(task.id)}" ${selectedTaskIds.has(task.id) ? "checked" : ""}>
       </label>
-      ${projectName ? `<div class="task-project-tag">${escapeHtml(projectName)}</div>` : ""}
-      <h3>${escapeHtml(task.name)}</h3>
-      <div class="task-meta">
-        <span class="badge ${statusClass(task.status)}">${statusLabel(task.status)}</span>
-        <span class="badge ${priorityClass(task.priority)}">${priorityLabel(task.priority)}</span>
-        <span class="stage-chip" title="${text("stageProcessTitle")}">${(PROJECT_STAGES.indexOf(task.stage || "order") + 1) || 1}/${PROJECT_STAGES.length} · ${escapeHtml(stageLabel(task.stage || "order"))}</span>
-        ${blocked ? `<span class="badge blocked">${text("blocked")}</span>` : ""}
-        <span>📅 ${shortDate(task.start)} – ${shortDate(task.end)}</span>
-        <span>${escapeHtml(resourceLabel(task.owner))}</span>
-        <span>${plannedHoursForTask(task)}h plan · ${actualHoursForTask(task)}h fakt</span>
-        ${infoChips.length ? `<span class="task-info-chips">${infoChips.join(" &nbsp;")}</span>` : ""}
+      <div class="lv-task-top">
+        <h4>${escapeHtml(task.name)}</h4>
+        ${lvPriorityBadge(task.priority)}
+      </div>
+      <div class="lv-badges">
+        ${lvStatusBadge(task.status)}
+        ${blocked ? `<span class="lv-badge lv-warning"><i></i>${text("blocked")}</span>` : ""}
+        <span class="lv-stage" title="${text("stageProcessTitle")}">${stageNo}/${PROJECT_STAGES.length} · ${escapeHtml(stageLabel(task.stage || "order"))}</span>
+        <span class="lv-muted-xs">${shortDate(task.start)} – ${shortDate(task.end)}</span>
       </div>
       ${renderTaskRelations(task)}
-      ${task.notes ? `<p class="task-notes-preview">${escapeHtml(task.notes)}</p>` : ""}
-      <div class="progress-mini"><span style="width:${Number(task.progress) || 0}%"></span></div>
+      <div class="lv-progress-block sm">
+        <div class="lv-progress-label"><span>İrəliləyiş</span><strong>${progress}%</strong></div>
+        ${lvProgressBar(progress)}
+      </div>
       ${renderTaskCardComments(task)}
-      ${renderTaskActions(task)}
+      <div class="lv-task-foot">
+        <div class="lv-assignee">${lvAvatar(owner, 26)}<span class="lv-name">${escapeHtml(owner || text("noOwner"))}</span>
+          <span class="lv-muted-xs">${plannedHoursForTask(task)}s plan · ${actualHoursForTask(task)}s fakt${fileCount ? ` · ${fileCount} fayl` : ""}</span></div>
+        ${renderTaskActions(task)}
+      </div>
     </article>
   `;
 }

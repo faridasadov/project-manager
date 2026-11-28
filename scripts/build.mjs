@@ -38,6 +38,7 @@ export const BUNDLE_ORDER = [
   "modules/metrics.js",
   "modules/lookups.js",
   "modules/option-builders.js",
+  "modules/lovable-ui.js",
   "modules/render-markup.js",
   "modules/dashboard-2027.js",
   "modules/onboarding.js",

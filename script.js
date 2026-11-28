@@ -2888,7 +2888,7 @@ function renderTaskList() {
         <header class="task-group-head">
           <span class="task-group-dot"></span>
           <span class="task-group-name">${escapeHtml(g.name)}</span>
-          <span class="task-group-count">${g.tasks.length}</span>
+          <span class="task-group-count">${g.tasks.length} task</span>
         </header>
         <div class="task-group-body">${g.tasks.map(taskCardMarkup).join("")}</div>
       </section>
@@ -9379,7 +9379,11 @@ taskDetailModal?.addEventListener("change", (event) => {
 });
 
 projectCards.addEventListener("click", (event) => {
-  const button = event.target.closest("button");
+  // Lovable kimi: kartın boş yerinə klik layihəni açır (IPMA <details> istisna).
+  const button = event.target.closest("button")
+    || (event.target.closest("details, a, input, label")
+      ? null
+      : event.target.closest("[data-project-card]")?.querySelector('[data-project-action="open"]'));
   if (!button) return;
   const projectName = button.dataset.project;
   if (!projectName) return;
