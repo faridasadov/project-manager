@@ -14,8 +14,19 @@ const LV_ICONS = {
   eye: '<path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/>',
   arrowRight: '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
   rotate: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
-  message: '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>'
+  message: '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>',
+  paperclip: '<path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>',
+  atSign: '<circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/>',
+  send: '<path d="M14.54 21.69a.5.5 0 0 0 .94-.03l6.5-19a.5.5 0 0 0-.64-.64l-19 6.5a.5.5 0 0 0-.03.94l7.93 3.18a2 2 0 0 1 1.11 1.11z"/><path d="m21.85 2.15-10.94 10.94"/>',
+  checkSmall: '<path d="M20 6 9 17l-5-5"/>',
+  trash2: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/>',
+  listChecks: '<path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/>'
 };
+
+// Şərh mətnindəki @ad qeydlərini vurğulayır (Lovable CommentText).
+function lvMentionText(text) {
+  return escapeHtml(String(text || "")).replace(/(^|\s)(@[\p{L}\p{N}._-]+(?:\s[\p{Lu}][\p{L}]+)?)/gu, '$1<span class="lv-mention">$2</span>');
+}
 
 function lvIcon(name) {
   return `<svg class="lv-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${LV_ICONS[name] || ""}</svg>`;
@@ -51,4 +62,51 @@ function lvAvatarGroup(names, max = 4, size = 26) {
 
 function lvProgressBar(value) {
   return `<div class="lv-progress"><div style="width:${Math.min(100, Math.max(0, Number(value) || 0))}%"></div></div>`;
+}
+
+// ── Lovable (recharts) qrafikləri — HTML/SVG ilə ─────────────────────────────
+function lvNiceTicks(max, count = 4) {
+  const raw = Math.max(1, max) / count;
+  const pow = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 2.5, 5, 10].map((m) => m * pow).find((s) => s >= raw) || raw;
+  return Array.from({ length: count + 1 }, (_, i) => +(step * i).toFixed(2));
+}
+
+function lvChartFrame(ticks, plot, xLabels) {
+  const top = ticks[ticks.length - 1];
+  return `<div class="lv-chart">
+    <div class="lv-chart-y">${ticks.slice().reverse().map((t) => `<span>${t}</span>`).join("")}</div>
+    <div class="lv-chart-plot">
+      ${ticks.map((t) => `<i class="lv-chart-grid" style="bottom:${(t / top) * 100}%"></i>`).join("")}
+      ${plot}
+    </div>
+    <div class="lv-chart-x">${xLabels.map((l) => `<span title="${escapeHtml(l.title || l.text)}">${escapeHtml(l.text)}</span>`).join("")}</div>
+  </div>`;
+}
+
+// series: [{ name, color, values[] }] — kateqoriya başına qruplaşdırılmış sütunlar.
+function lvBarChart(categories, series) {
+  const ticks = lvNiceTicks(Math.max(1, ...series.flatMap((s) => s.values)));
+  const top = ticks[ticks.length - 1];
+  const groups = categories.map((c, ci) => `<div class="lv-bar-group">${series.map((s) =>
+    `<span class="lv-bar" style="height:${(s.values[ci] / top) * 100}%;background:${s.color}" title="${escapeHtml(c.title || c.text)} · ${escapeHtml(s.name)}: ${s.values[ci]}"></span>`).join("")}</div>`).join("");
+  return lvChartFrame(ticks, `<div class="lv-bar-groups">${groups}</div>`, categories)
+    + `<div class="lv-chart-legend">${series.map((s) => `<span><i style="background:${s.color}"></i><b style="color:${s.color}">${escapeHtml(s.name)}</b></span>`).join("")}</div>`;
+}
+
+// values: null = data yoxdur (xətt həmin nöqtəni atlayır).
+function lvLineChart(labels, values, max = 100) {
+  const ticks = lvNiceTicks(max);
+  const top = ticks[ticks.length - 1];
+  const n = labels.length;
+  const pts = values.map((v, i) => (v == null ? null : [(i / Math.max(1, n - 1)) * 100, 100 - (v / top) * 100])).filter(Boolean);
+  let d = "";
+  pts.forEach((p, i) => {
+    if (!i) { d = `M${p[0]},${p[1]}`; return; }
+    const p0 = pts[i - 2] || pts[i - 1], p1 = pts[i - 1], p3 = pts[i + 1] || p;
+    d += ` C${p1[0] + (p[0] - p0[0]) / 6},${p1[1] + (p[1] - p0[1]) / 6} ${p[0] - (p3[0] - p1[0]) / 6},${p[1] - (p3[1] - p1[1]) / 6} ${p[0]},${p[1]}`;
+  });
+  const svg = `<svg class="lv-line-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${d}"/></svg>
+    ${pts.map((p, i) => `<i class="lv-line-dot" style="left:${p[0]}%;top:${p[1]}%" title="${values.filter((v) => v != null)[i]}"></i>`).join("")}`;
+  return lvChartFrame(ticks, svg, labels.map((t) => ({ text: t })));
 }

@@ -360,32 +360,36 @@ function commentInitials(name) {
 
 function renderComments(task) {
   const comments = task.comments || [];
-  const items = comments.length ? comments.map((comment) => `
-    <div class="comment-item">
-      <span class="comment-avatar" aria-hidden="true">${commentInitials(comment.author)}</span>
-      <div class="comment-main">
-        <div class="comment-head">
+  // Lovable comment-thread.tsx: avatar + kartda ad/tarix/mətn (@qeydlər vurğulu),
+  // aşağıda yazı qutusu: "Fayl seç", "Qeyd et" (@), "Göndər".
+  const items = comments.length ? `<ul class="lv-comments">${comments.map((comment) => `
+    <li class="comment-item">
+      ${lvAvatar(comment.author, 32)}
+      <div class="lv-comment-card">
+        <div class="lv-comment-head">
           <strong>${escapeHtml(comment.author)}</strong>
-          <span class="comment-tools">
-            <time datetime="${escapeHtml(comment.createdAt || "")}">${escapeHtml(formatDateTime(comment.createdAt))}</time>
-            ${renderCommentDeleteButton(task, comment)}
-          </span>
+          <time datetime="${escapeHtml(comment.createdAt || "")}">${escapeHtml(formatDateTime(comment.createdAt))}</time>
+          <span class="lv-comment-tools">${renderCommentDeleteButton(task, comment)}</span>
         </div>
-        <span>${escapeHtml(comment.text)}</span>
+        <p class="lv-comment-text">${lvMentionText(comment.text)}</p>
         ${renderCommentAttachments(comment)}
       </div>
-    </div>
-  `).join("") : `<div class="comment-empty">${text("noComments")}</div>`;
+    </li>`).join("")}</ul>` : `<div class="comment-empty">${text("noComments")}</div>`;
 
   const formHtml = (task.status === "Bitib" || !canComment(task)) ? "" : `
-      <form class="comment-form" data-task-id="${task.id}">
+      <form class="comment-form lv-composer" data-task-id="${task.id}">
         <textarea name="comment" rows="3" placeholder="${text("commentPlaceholder")}" required></textarea>
-        <label class="file-picker">
-          <span>${text("chooseFiles")}</span>
-          <input class="comment-attachment-input" name="attachments" type="file" multiple aria-label="${text("attachments")}">
-        </label>
         <small class="file-picker-status">${text("noFilesSelected")}</small>
-        <button type="submit">${text("addComment")}</button>
+        <div class="lv-composer-bar">
+          <div class="lv-composer-tools">
+            <label class="lv-ghost-btn">
+              ${lvIcon("paperclip")}${text("chooseFiles")}
+              <input class="comment-attachment-input" name="attachments" type="file" multiple aria-label="${text("attachments")}">
+            </label>
+            <button type="button" class="lv-ghost-btn" data-comment-mention>${lvIcon("atSign")}Qeyd et</button>
+          </div>
+          <button type="submit" class="lv-send-btn">${lvIcon("send")}${text("addComment")}</button>
+        </div>
       </form>
   `;
 

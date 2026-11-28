@@ -10298,3 +10298,181 @@ body.dark-mode #calendarBoard .cal-chip { color: hsl(var(--proj-hue) 62% 70%); }
 .lv-hist-sub { display: flex; align-items: center; gap: 8px; margin-top: 4px; min-width: 0; }
 .lv-hist-sub > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: var(--d-muted-fg); }
 .lv-hist-sub .lv-avatar { font-size: 9px; }
+
+/* LOVABLE — Yoxlama siyahısı (task-detail-drawer.tsx) */
+.lv-sec-hint { margin: -6px 0 12px; font-size: 12px; color: var(--d-muted-fg); }
+.lv-check-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.lv-check-row { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border: 1px solid var(--d-border); border-radius: 12px; background: color-mix(in oklab, var(--d-bg) 60%, transparent); }
+.lv-check-box { position: relative; display: grid; flex: none; place-items: center; width: 20px; height: 20px; cursor: pointer; }
+.lv-check-box input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.lv-check-mark { display: grid; place-items: center; width: 20px; height: 20px; border: 1px solid var(--d-border); border-radius: 6px; color: transparent; transition: all 0.15s; }
+.lv-check-mark .lv-ic { width: 14px; height: 14px; }
+.lv-check-box:hover .lv-check-mark { border-color: color-mix(in oklab, var(--d-primary) 50%, transparent); }
+.lv-check-row.done .lv-check-mark { border-color: var(--d-primary); background: var(--d-primary); color: var(--d-primary-fg); }
+.lv-check-box input:focus-visible + .lv-check-mark { outline: 2px solid var(--d-ring); outline-offset: 2px; }
+.lv-check-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+.lv-check-row.done .lv-check-text { color: var(--d-muted-fg); text-decoration: line-through; }
+.lv-check-del { display: grid; flex: none; place-items: center; padding: 6px; border: 0; border-radius: 8px; background: none; color: var(--d-muted-fg); cursor: pointer; box-shadow: none; }
+.lv-check-del:hover { background: color-mix(in oklab, var(--d-destructive) 10%, transparent); color: var(--d-destructive); }
+.lv-check-empty { padding: 12px; border: 1px dashed var(--d-border); border-radius: 12px; text-align: center; font-size: 13px; color: var(--d-muted-fg); }
+.lv-check-add { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.lv-check-add input { flex: 1; min-width: 0; height: 36px; padding: 0 12px; border: 1px solid var(--d-border); border-radius: 12px; background: var(--d-bg); color: var(--d-fg); font: inherit; font-size: 14px; }
+.lv-check-add input:focus { outline: 2px solid var(--d-ring); outline-offset: 0; border-color: transparent; }
+.lv-check-add button, .lv-send-btn { display: inline-flex; flex: none; align-items: center; gap: 4px; height: 36px; padding: 0 12px; border: 0; border-radius: 12px; background: var(--d-primary); color: var(--d-primary-fg); font: inherit; font-size: 12px; font-weight: 500; cursor: pointer; box-shadow: 0 1px 2px color-mix(in oklab, var(--d-primary) 25%, transparent); }
+.lv-check-add button:hover, .lv-send-btn:hover { background: color-mix(in oklab, var(--d-primary) 90%, black); }
+
+/* LOVABLE — Şərhlər (comment-thread.tsx) */
+#taskDetailModal .comments > h4 { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 14px; font-weight: 600; }
+#taskDetailModal .comments > h4::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--d-primary); }
+.lv-comments { display: grid; gap: 12px; margin: 0 0 16px; padding: 0; list-style: none; }
+.lv-comments .comment-item { display: flex; gap: 12px; padding: 0; border: 0; background: none; }
+.lv-comments .lv-avatar { font-size: 11px; }
+.lv-comment-card { flex: 1; min-width: 0; padding: 12px; border: 1px solid var(--d-border); border-radius: 16px; background: color-mix(in oklab, var(--d-bg) 60%, transparent); }
+.lv-comment-head { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+.lv-comment-head strong { font-size: 14px; font-weight: 600; }
+.lv-comment-head time { font-size: 11px; color: var(--d-muted-fg); }
+.lv-comment-tools { margin-left: auto; }
+.lv-comment-text { margin: 4px 0 0; font-size: 14px; line-height: 1.6; color: color-mix(in oklab, var(--d-fg) 90%, transparent); white-space: pre-wrap; overflow-wrap: anywhere; }
+.lv-mention { padding: 2px 4px; border-radius: 6px; background: color-mix(in oklab, var(--d-primary) 10%, transparent); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--d-primary) 20%, transparent); color: var(--d-primary); font-weight: 600; }
+.lv-comment-card .attachment-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.lv-comment-card .attachment-chip { display: inline-flex; max-width: 100%; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid var(--d-border); border-radius: 999px; background: var(--d-bg); color: var(--d-fg); font-size: 11px; font-weight: 500; text-decoration: none; }
+.lv-comment-card .attachment-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lv-comment-card .attachment-chip::before { content: ""; width: 12px; height: 12px; flex: none; background: currentColor; opacity: 0.6; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48'/%3E%3C/svg%3E") center / contain no-repeat; }
+.lv-composer { display: block; padding: 12px; border: 1px solid var(--d-border); border-radius: 16px; background: color-mix(in oklab, var(--d-bg) 60%, transparent); }
+.lv-composer textarea { display: block; width: 100%; min-height: 84px; padding: 0; border: 0; background: transparent; color: var(--d-fg); font: inherit; font-size: 14px; resize: none; box-shadow: none; outline: 0; }
+.lv-composer .file-picker-status { display: block; margin-top: 6px; font-size: 11px; color: var(--d-muted-fg); }
+.lv-composer-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--d-border); }
+.lv-composer-tools { display: flex; align-items: center; gap: 4px; }
+.lv-ghost-btn { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 8px; border: 0; border-radius: 8px; background: none; color: var(--d-muted-fg); font: inherit; font-size: 12px; font-weight: 500; cursor: pointer; box-shadow: none; }
+.lv-ghost-btn:hover { background: var(--d-muted); color: var(--d-fg); }
+.lv-ghost-btn input[type="file"] { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.lv-send-btn { height: 32px; border-radius: 8px; }
+
+/* LOVABLE — Task yarat / Redaktə forması: sağdan açılan Sheet + shadcn sahələri */
+#taskComposerModal.task-composer-shell { align-items: stretch; justify-content: flex-end; padding: 0; }
+#taskComposerModal .modal-backdrop { background: rgb(0 0 0 / 0.45); }
+#taskComposerModal .task-composer-modal {
+  position: fixed; top: 0; right: 0; bottom: 0; left: auto; display: flex; flex-direction: column;
+  width: min(576px, 100vw); max-width: none; height: 100vh; max-height: none; margin: 0; padding: 0;
+  overflow: hidden; border: 0; border-left: 1px solid var(--d-border); border-radius: 0;
+  background: var(--d-bg); color: var(--d-fg); box-shadow: -24px 0 48px -24px rgb(0 0 0 / 0.35); transform: none;
+}
+#taskComposerModal.open .task-composer-modal { animation: lvSheetIn 0.3s cubic-bezier(0.32, 0.72, 0, 1); }
+@media (prefers-reduced-motion: reduce) { #taskComposerModal.open .task-composer-modal { animation: none; } }
+#taskComposerModal .task-composer-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin: 0; padding: 20px; border-bottom: 1px solid var(--d-border); background: color-mix(in oklab, var(--d-card) 60%, transparent); backdrop-filter: blur(24px); }
+#taskComposerModal .task-composer-top .kicker { margin: 0 0 8px; }
+#taskComposerModal #formTitle { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.015em; color: var(--d-fg); }
+#taskComposerModal #closeTaskComposer { flex: none; width: 32px; height: 32px; border-radius: 8px; }
+#taskComposerModal #taskForm { display: grid; flex: 1; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 14px; overflow-y: auto; margin: 0; padding: 20px 20px 0; }
+#taskComposerModal #taskForm label { display: grid; gap: 6px; margin: 0; min-width: 0; }
+#taskComposerModal #taskForm label > span { font-size: 11px; font-weight: 500; letter-spacing: 0.05em; text-transform: uppercase; color: var(--d-muted-fg); }
+#taskComposerModal #taskForm :is(input:not([type="hidden"]):not([type="checkbox"]), select, textarea) {
+  width: 100%; min-height: 36px; padding: 8px 12px; border: 1px solid var(--d-border); border-radius: 12px;
+  background: var(--d-card); color: var(--d-fg); font: inherit; font-size: 14px; box-shadow: none; transition: border-color 0.15s, box-shadow 0.15s;
+}
+#taskComposerModal #taskForm select[multiple] { min-height: 84px; padding: 6px; }
+#taskComposerModal #taskForm textarea { min-height: 72px; resize: vertical; }
+#taskComposerModal #taskForm :is(input, select, textarea):focus { outline: 0; border-color: var(--d-primary); box-shadow: 0 0 0 3px color-mix(in oklab, var(--d-primary) 18%, transparent); }
+#taskComposerModal #taskForm :is(input, select, textarea):disabled, #taskComposerModal #taskForm input[readonly] { background: var(--d-muted); color: var(--d-muted-fg); }
+#taskComposerModal #taskForm .field-hint { font-size: 11px; line-height: 1.4; color: var(--d-muted-fg); }
+#taskComposerModal #taskForm .form-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin: 0; }
+@media (min-width: 520px) { #taskComposerModal #taskForm .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+#taskComposerModal #taskForm .template-selector-row { padding: 12px; border: 1px solid var(--d-border); border-radius: 12px; background: color-mix(in oklab, var(--d-bg) 60%, transparent); }
+#taskComposerModal .task-extra-details { border: 1px solid var(--d-border); border-radius: 16px; background: var(--d-card); box-shadow: 0 1px 2px 0 color-mix(in oklab, black 4%, transparent), 0 8px 24px -12px color-mix(in oklab, black 10%, transparent); }
+#taskComposerModal .task-extra-summary { display: flex; align-items: center; gap: 8px; padding: 14px 16px; font-size: 14px; font-weight: 600; cursor: pointer; list-style: none; }
+#taskComposerModal .task-extra-summary::-webkit-details-marker { display: none; }
+#taskComposerModal .task-extra-summary::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--d-primary); }
+#taskComposerModal .task-extra-summary::after { content: "›"; margin-left: auto; color: var(--d-muted-fg); transition: transform 0.2s; }
+#taskComposerModal .task-extra-details[open] .task-extra-summary::after { transform: rotate(90deg); }
+#taskComposerModal .task-extra-body { display: grid; gap: 14px; padding: 0 16px 16px; }
+#taskComposerModal #taskForm .form-actions { position: sticky; bottom: 0; display: flex; flex-direction: row-reverse; justify-content: flex-start; gap: 8px; margin: 4px -20px 0; padding: 14px 20px; border-top: 1px solid var(--d-border); background: color-mix(in oklab, var(--d-bg) 92%, transparent); backdrop-filter: blur(12px); }
+#taskComposerModal #taskForm .form-actions button { height: 36px; padding: 0 16px; border-radius: 12px; font: inherit; font-size: 13px; font-weight: 500; box-shadow: none; }
+#taskComposerModal #taskForm .form-actions .primary { border: 0; background: var(--d-primary); color: var(--d-primary-fg); box-shadow: 0 1px 2px color-mix(in oklab, var(--d-primary) 25%, transparent); }
+#taskComposerModal #taskForm .form-actions .primary:hover { background: color-mix(in oklab, var(--d-primary) 90%, black); }
+#taskComposerModal #taskForm .form-actions #cancelEdit { border: 0; background: var(--d-muted); color: var(--d-fg); }
+
+/* LOVABLE — İrəli: ProgressModal (progress-modal.tsx) */
+#progressModal .modal-backdrop { background: rgb(0 0 0 / 0.45); }
+#progressModal .lv-progress-dialog { width: min(416px, calc(100vw - 32px)); max-width: none; padding: 24px; border: 1px solid var(--d-border); border-radius: 16px; background: var(--d-card); color: var(--d-fg); box-shadow: 0 1px 2px 0 color-mix(in oklab, black 4%, transparent), 0 8px 24px -12px color-mix(in oklab, black 10%, transparent), 0 24px 64px -16px rgb(0 0 0 / 0.3); }
+#progressModal .modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin: 0; padding: 0; border: 0; background: none; }
+.lv-dialog-kicker { margin: 0 0 4px; font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--d-primary); }
+#progressModal #progressTitle { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.015em; color: var(--d-fg); }
+#progressModal .progress-task-name { margin: 4px 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--d-muted-fg); }
+#progressModal #closeProgressModal { flex: none; width: 32px; height: 32px; border-radius: 8px; }
+#progressModal .progress-body { display: grid; gap: 0; margin: 0; padding: 0; }
+.lv-ring { display: grid; place-items: center; width: 160px; height: 160px; margin: 16px auto 0; border-radius: 50%; background: conic-gradient(var(--d-primary) calc(var(--progress-pct, 0%) * 3.6), var(--d-muted) 0deg); transition: background 0.2s; }
+#progressModal .lv-ring { background: conic-gradient(var(--d-primary) 0 var(--progress-pct, 0%), var(--d-muted) var(--progress-pct, 0%) 100%); }
+.lv-ring-inner { display: grid; place-items: center; width: 120px; height: 120px; border-radius: 50%; background: var(--d-card); box-shadow: inset 0 2px 4px 0 rgb(0 0 0 / 0.05); text-align: center; }
+.lv-ring-value { display: block; font-size: 30px; font-weight: 700; letter-spacing: -0.025em; font-variant-numeric: tabular-nums; color: var(--d-fg); }
+.lv-ring-sub { display: block; margin-top: 2px; font-size: 11px; color: var(--d-muted-fg); }
+.lv-progress-controls { display: flex; align-items: center; gap: 12px; margin-top: 20px; }
+#progressModal #progressRange { flex: 1; height: 6px; margin: 0; border-radius: 999px; background: linear-gradient(90deg, var(--d-primary) 0 var(--progress-pct, 0%), var(--d-muted) var(--progress-pct, 0%) 100%); appearance: none; -webkit-appearance: none; cursor: pointer; }
+#progressModal #progressRange::-webkit-slider-thumb { width: 20px; height: 20px; border: 2px solid var(--d-primary); border-radius: 50%; background: var(--d-bg); box-shadow: 0 1px 3px rgb(0 0 0 / 0.15); -webkit-appearance: none; }
+#progressModal #progressRange::-moz-range-thumb { width: 16px; height: 16px; border: 2px solid var(--d-primary); border-radius: 50%; background: var(--d-bg); }
+#progressModal #progressRange:focus-visible { outline: 2px solid var(--d-ring); outline-offset: 4px; }
+.lv-pct-box { display: flex; align-items: center; gap: 4px; padding: 0 8px; border: 1px solid var(--d-border); border-radius: 12px; background: var(--d-bg); }
+#progressModal .lv-pct-box input { width: 56px; height: 36px; padding: 0; border: 0; background: transparent; color: var(--d-fg); font: inherit; font-size: 14px; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; box-shadow: none; outline: 0; }
+.lv-pct-box span { font-size: 12px; color: var(--d-muted-fg); }
+#progressModal .progress-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 24px; }
+.lv-dlg-ghost, .lv-dlg-primary { height: 40px; padding: 0 16px; border: 0; border-radius: 12px; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; box-shadow: none; }
+.lv-dlg-ghost { background: transparent; color: var(--d-fg); }
+.lv-dlg-ghost:hover { background: var(--d-muted); }
+.lv-dlg-primary { padding: 0 20px; background: var(--d-primary); color: var(--d-primary-fg); box-shadow: 0 1px 2px color-mix(in oklab, var(--d-primary) 25%, transparent); }
+.lv-dlg-primary:hover { background: color-mix(in oklab, var(--d-primary) 90%, black); }
+.lv-kcard[data-kanban-task] { cursor: pointer; }
+.lv-kcard[data-kanban-task]:focus-visible { outline: 2px solid var(--d-ring); outline-offset: 2px; }
+
+/* LOVABLE — Sidebar (app-shell.tsx SidebarInner) birə-bir */
+body { --lv-sidebar: oklch(0.995 0.005 150); --lv-sidebar-fg: oklch(0.25 0.02 250); --lv-sidebar-border: oklch(0.93 0.008 250); --lv-sidebar-accent: oklch(0.95 0.04 175); --lv-sidebar-accent-fg: oklch(0.32 0.09 175); }
+body.dark-mode { --lv-sidebar: oklch(0.185 0.015 250); --lv-sidebar-fg: oklch(0.9 0.01 250); --lv-sidebar-border: oklch(1 0 0 / 6%); --lv-sidebar-accent: oklch(0.28 0.06 175); --lv-sidebar-accent-fg: oklch(0.85 0.1 172); }
+#appShell aside.novo-sidebar { display: flex; flex-direction: column; padding: 0; border-right: 1px solid var(--lv-sidebar-border); background: var(--lv-sidebar); color: var(--lv-sidebar-fg); box-shadow: none; }
+#appShell .novo-sidebar .novo-brand { display: flex; align-items: center; gap: 10px; margin: 0; padding: 16px 56px 16px 24px; border: 0; background: none; }
+#appShell .novo-sidebar .lv-brand-mark { display: grid; flex: none; place-items: center; width: 36px; height: 36px; border-radius: 12px; background: linear-gradient(135deg, var(--d-primary), color-mix(in oklab, var(--d-primary) 70%, oklch(0.45 0.12 200))); color: var(--d-primary-fg); font-size: 0; box-shadow: 0 10px 15px -3px color-mix(in oklab, var(--d-primary) 25%, transparent), 0 4px 6px -4px color-mix(in oklab, var(--d-primary) 25%, transparent); }
+#appShell .novo-sidebar .lv-brand-mark svg { width: 20px; height: 20px; }
+#appShell .novo-sidebar .novo-brand strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 700; letter-spacing: -0.015em; color: var(--lv-sidebar-fg); }
+#appShell .novo-sidebar .novo-brand small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: 0; font-size: 11px; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--d-muted-fg); }
+#appShell .novo-sidebar .sidebar-collapse-btn { position: absolute; top: 18px; right: 16px; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--d-muted-fg); box-shadow: none; }
+#appShell .novo-sidebar .sidebar-collapse-btn:hover { background: var(--lv-sidebar-accent); color: var(--lv-sidebar-accent-fg); }
+#appShell .novo-sidebar .sidebar-collapse-btn svg { width: 16px; height: 16px; }
+#appShell .novo-sidebar .sidebar-menu { position: relative; display: grid; flex: 1; align-content: start; gap: 4px; margin: 0; padding: 0 12px; }
+#appShell .novo-sidebar .sidebar-menu :is(.view-tab, .lv-nav-admin) { position: relative; display: flex; width: 100%; align-items: center; gap: 12px; min-height: 0; margin: 0; padding: 10px 12px; border: 0; border-radius: 12px; background: transparent; color: var(--d-muted-fg); font: inherit; font-size: 14px; font-weight: 500; text-align: left; box-shadow: none; transform: none; cursor: pointer; transition: background 0.15s, color 0.15s; }
+#appShell .novo-sidebar .sidebar-menu .lv-nav-admin[hidden] { display: none; }
+#appShell .novo-sidebar .sidebar-menu :is(.view-tab, .lv-nav-admin):hover { background: color-mix(in oklab, var(--lv-sidebar-accent) 60%, transparent); color: var(--lv-sidebar-accent-fg); }
+#appShell .novo-sidebar .sidebar-menu .view-tab.active { background: var(--lv-sidebar-accent); color: var(--lv-sidebar-accent-fg); box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05); }
+#appShell .novo-sidebar .sidebar-menu .menu-icon { display: grid; flex: none; place-items: center; width: 18px; height: 18px; padding: 0; border: 0; border-radius: 0; background: none; color: currentColor; box-shadow: none; }
+#appShell .novo-sidebar .sidebar-menu .menu-icon svg { width: 18px; height: 18px; }
+#appShell .novo-sidebar .sidebar-menu :is(.view-tab, .lv-nav-admin) > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Aktiv zolaq — Lovable layoutId="nav-active" (sürüşür) */
+#appShell .novo-sidebar .nav-indicator { position: absolute; top: 0; left: 12px; z-index: 1; width: 4px; border-radius: 0; background: none; box-shadow: none; pointer-events: none; transition: transform 0.35s cubic-bezier(0.34, 1.3, 0.64, 1), height 0.35s, opacity 0.2s; }
+#appShell .novo-sidebar .nav-indicator::before { content: ""; position: absolute; top: 6px; bottom: 6px; left: 0; width: 4px; border-radius: 999px; background: var(--d-primary); }
+/* İstifadəçi kartı */
+#appShell .novo-sidebar .sidebar-user-card { display: flex; align-items: center; gap: 12px; margin: 16px 12px 12px; padding: 12px; border: 1px solid var(--d-border); border-radius: 16px; background: var(--d-card); box-shadow: none; }
+#appShell .novo-sidebar .sidebar-user-avatar { display: grid; flex: none; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--d-primary); box-shadow: 0 0 0 2px var(--d-bg); color: #fff; font-size: 11px; font-weight: 600; }
+#appShell .novo-sidebar .sidebar-user-meta { display: grid; flex: 1; min-width: 0; justify-items: start; gap: 2px; }
+#appShell .novo-sidebar #sidebarUserName { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 600; color: var(--lv-sidebar-fg); }
+#appShell .novo-sidebar .sidebar-user-role { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; background: color-mix(in oklab, var(--d-primary) 10%, transparent); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--d-primary) 20%, transparent); color: var(--d-primary); font-size: 10px; font-weight: 500; letter-spacing: 0; text-transform: none; }
+#appShell .novo-sidebar .sidebar-user-stats { display: none; }
+
+/* ProgressModal — Lovable ölçüləri ilə dəqiqləşdirmə (canlı preview-dan ölçülüb) */
+#progressModal .modal-backdrop { background: rgb(0 0 0 / 0.6); }
+#progressModal .lv-progress-dialog { position: relative; width: 416px; max-width: calc(100vw - 32px); padding: 24px; border-radius: 14.4px; box-shadow: 0 1px 2px 0 color-mix(in oklab, black 4%, transparent), 0 8px 24px -12px color-mix(in oklab, black 10%, transparent); }
+#progressModal .modal-head { display: block; }
+#progressModal .modal-head > div { display: grid; gap: 4px; }
+#progressModal .lv-dialog-kicker { margin: 0; }
+#progressModal .progress-task-name { display: none; }
+#progressModal #closeProgressModal { position: absolute; top: 16px; right: 16px; display: grid; place-items: center; width: 16px; height: 16px; min-height: 0; padding: 0; border: 0; border-radius: 4px; background: transparent; color: var(--d-fg); font-size: 0; opacity: 0.7; box-shadow: none; }
+#progressModal #closeProgressModal::before { content: ""; width: 16px; height: 16px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 6 6 18'/%3E%3Cpath d='m6 6 12 12'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 6 6 18'/%3E%3Cpath d='m6 6 12 12'/%3E%3C/svg%3E") center / contain no-repeat; }
+#progressModal #closeProgressModal:hover { opacity: 1; background: transparent; }
+#progressModal .lv-ring { margin: 8px auto 0; background: conic-gradient(var(--d-primary) 0 var(--progress-pct, 0%), var(--d-muted) var(--progress-pct, 0%) 100%); }
+#progressModal .lv-ring-inner { box-shadow: inset 0 2px 4px 0 rgb(0 0 0 / 0.05); }
+#progressModal .lv-ring-value { font-size: 30px; line-height: 36px; font-weight: 700; }
+#progressModal #progressRange { height: 6px; background: linear-gradient(90deg, var(--d-primary) 0 var(--progress-pct, 0%), color-mix(in oklab, var(--d-primary) 20%, transparent) var(--progress-pct, 0%) 100%); }
+#progressModal #progressRange::-webkit-slider-thumb { width: 16px; height: 16px; border: 1px solid color-mix(in oklab, var(--d-primary) 50%, transparent); border-radius: 50%; background: var(--d-bg); box-shadow: 0 0 0 1px var(--d-primary), 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1); }
+#progressModal #progressRange::-moz-range-thumb { width: 14px; height: 14px; border: 1px solid color-mix(in oklab, var(--d-primary) 50%, transparent); border-radius: 50%; background: var(--d-bg); box-shadow: 0 0 0 1px var(--d-primary); }
+#progressModal .lv-pct-box { height: 38px; border-radius: 18.4px; background: var(--d-bg); }
+#progressModal .lv-pct-box input { -moz-appearance: textfield; appearance: textfield; }
+#progressModal .lv-pct-box input::-webkit-outer-spin-button, #progressModal .lv-pct-box input::-webkit-inner-spin-button { margin: 0; -webkit-appearance: none; }
+#progressModal .lv-dlg-ghost, #progressModal .lv-dlg-primary { height: 40px; border-radius: 12.4px; font-size: 14px; }
+#progressModal .modal-head #closeProgressModal { min-width: 0; width: 16px; border: 0 !important; background: transparent !important; box-shadow: none !important; }
+#progressModal .lv-progress-controls #progressRange { height: 6px; min-height: 0; padding: 0; border: 0; box-shadow: none; }
+#progressModal .lv-progress-dialog .modal-head { position: static; }

@@ -2000,7 +2000,9 @@ function syncAuthView() {
     const displayName = currentUser ? (currentUser.profile?.fullName || currentUser.fullName || currentUser.username || "") : "";
     sidebarUserName.textContent = displayName || "—";
     sidebarUserRole.textContent = currentUser ? roleLabel(currentUser.role) : "";
-    sidebarUserAvatar.textContent = displayName ? displayName.trim().charAt(0).toUpperCase() : "—";
+    sidebarUserAvatar.textContent = displayName ? lvInitials(displayName) : "—";
+    const adminLink = document.querySelector("#sidebarAdminLink");
+    if (adminLink) adminLink.hidden = !(currentUser && canOpenAdminPanel());
     if (sidebarUserStats) {
       if (currentUser && !isSuperAdmin()) {
         const uid = currentUser.id;
@@ -2957,13 +2959,13 @@ function openTaskDetail(id) {
       <div class="lv-meta wide"><div class="lv-progress-label"><span>İrəliləyiş</span><strong>${progress}%</strong></div>${lvProgressBar(progress)}</div>
     </div>
     ${renderTaskStageStepper(task)}
+    ${renderChecklist(task)}
     ${relations ? `<div class="task-detail-section">${relations}</div>` : ""}
     ${renderWatchers(task)}
-    ${renderChecklist(task)}
     ${task.acceptanceCriteria ? `<div class="task-detail-section"><h3>${text("acceptanceCriteria")}</h3><p>${escapeHtml(task.acceptanceCriteria)}</p></div>` : ""}
     ${task.notes ? `<div class="task-detail-section"><h3>Qeyd</h3><p>${escapeHtml(task.notes)}</p></div>` : ""}
     <div class="task-detail-section">${renderComments(task)}</div>
-    <div class="task-detail-section"><h3>Vaxt jurnalı</h3>${renderTimeEntries(task)}</div>
+    <div class="task-detail-section">${renderTimeEntries(task)}</div>
   `;
   raiseModal(taskDetailModal);
   taskDetailModal.classList.add("open");
@@ -2995,6 +2997,8 @@ function openProgressModal(task, advanceFromPlan) {
   progressTargetId = task.id;
   progressAdvanceFromPlan = Boolean(advanceFromPlan);
   if (progressTaskName) progressTaskName.textContent = task.name || "";
+  const kickerEl = document.querySelector("#progressKicker");
+  if (kickerEl) kickerEl.textContent = `STATUS · ${statusLabel(advanceFromPlan ? "Davam edir" : task.status)}`.toLocaleUpperCase("az");
   // Plandan gələndə minimum 10% təklif et; əks halda mövcud faizi göstər.
   const start = advanceFromPlan ? Math.max(Number(task.progress) || 0, 10) : (Number(task.progress) || 0);
   syncProgressUI(start);
@@ -3084,20 +3088,26 @@ function renderChecklist(task) {
   const items = Array.isArray(task.checklist) ? task.checklist : [];
   const done = items.filter((c) => c.done).length;
   const canEdit = canManageTasks();
+  // Lovable task-detail-drawer.tsx "Yoxlama siyahısı": 7 sabit mərhələdən əlavə
+  // taskın öz mərhələləri/addımları — işarələ, sil, yenisini əlavə et.
   const rows = items.map((c) => `
-    <label class="checklist-item ${c.done ? "done" : ""}">
-      <input type="checkbox" data-checklist-toggle="${c.id}" ${c.done ? "checked" : ""} ${canEdit ? "" : "disabled"}>
-      <span>${escapeHtml(c.text)}</span>
-      ${canEdit ? `<button type="button" class="checklist-del" data-checklist-del="${c.id}" aria-label="Sil">×</button>` : ""}
-    </label>`).join("");
+    <li class="lv-check-row ${c.done ? "done" : ""}">
+      <label class="lv-check-box" aria-label="${c.done ? "Bitmiş kimi işarəni götür" : "Bitmiş kimi işarələ"}">
+        <input type="checkbox" data-checklist-toggle="${c.id}" ${c.done ? "checked" : ""} ${canEdit ? "" : "disabled"}>
+        <span class="lv-check-mark">${lvIcon("checkSmall")}</span>
+      </label>
+      <span class="lv-check-text">${escapeHtml(c.text)}</span>
+      ${canEdit ? `<button type="button" class="lv-check-del" data-checklist-del="${c.id}" aria-label="Sil">${lvIcon("trash2")}</button>` : ""}
+    </li>`).join("");
   return `
     <div class="task-detail-section checklist-section" data-checklist-task="${task.id}">
-      <h3>Yoxlama siyahısı ${items.length ? `<small>(${done}/${items.length})</small>` : ""}</h3>
-      <div class="checklist-list">${rows || `<div class="empty">Addım yoxdur</div>`}</div>
+      <h3 class="lv-sec-title"><span>Yoxlama siyahısı</span><small>${done}/${items.length}</small></h3>
+      <p class="lv-sec-hint">Əsas 7 mərhələdən əlavə bu taskın öz mərhələləri</p>
+      ${rows ? `<ul class="lv-check-list">${rows}</ul>` : `<div class="lv-check-empty">Hələ əlavə mərhələ yoxdur</div>`}
       ${canEdit ? `
-      <form class="checklist-add-form" data-checklist-add="${task.id}">
-        <input type="text" name="text" placeholder="Yeni addım…" autocomplete="off" required>
-        <button type="submit">Əlavə et</button>
+      <form class="lv-check-add" data-checklist-add="${task.id}">
+        <input type="text" name="text" placeholder="Yeni mərhələ / addım əlavə et" autocomplete="off" required>
+        <button type="submit">${lvIcon("plus")}Əlavə et</button>
       </form>` : ""}
     </div>`;
 }
@@ -3135,6 +3145,18 @@ taskDetailBody?.addEventListener("click", (event) => {
   saveTasks();
   scheduleSupabaseSave?.();
   openTaskDetail(task.id);
+});
+
+// Şərh yazı qutusunda "Qeyd et": kursora @ əlavə edir (Lovable comment-thread).
+taskDetailBody?.addEventListener("click", (event) => {
+  const btn = event.target.closest("[data-comment-mention]");
+  if (!btn) return;
+  const area = btn.closest(".comment-form")?.querySelector("textarea");
+  if (!area) return;
+  const pos = area.selectionStart ?? area.value.length;
+  area.value = `${area.value.slice(0, pos)}@${area.value.slice(pos)}`;
+  area.focus();
+  area.setSelectionRange(pos + 1, pos + 1);
 });
 
 // Checklist qarşılıqlı əməliyyatları (toggle / sil / əlavə) — detal modalında.
@@ -3187,7 +3209,7 @@ function renderKanban() {
     const proj = getProject(task) || text("noProject");
     const owner = resourceLabel(task.owner);
     return `
-      <article class="lv-kcard ${blocked ? "is-blocked" : ""}" style="--lv-accent:hsl(${projectHue(proj)} 62% 42%)">
+      <article class="lv-kcard ${blocked ? "is-blocked" : ""}" data-kanban-task="${escapeHtml(task.id)}" tabindex="0" role="button" aria-label="${escapeHtml(task.name)}" style="--lv-accent:hsl(${projectHue(proj)} 62% 42%)">
         <div class="lv-kcard-top">
           <span class="lv-accent-chip sm"><i></i>${escapeHtml(proj)}</span>
           <svg class="lv-grip" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="5" r="1.4"/><circle cx="9" cy="12" r="1.4"/><circle cx="9" cy="19" r="1.4"/><circle cx="15" cy="5" r="1.4"/><circle cx="15" cy="12" r="1.4"/><circle cx="15" cy="19" r="1.4"/></svg>
@@ -4553,6 +4575,11 @@ function supabaseUserFromAccessToken(accessToken) {
 async function supabaseRequest(path, options = {}) {
   const cfg = supabaseConfig();
   if (!cfg) throw new Error("Supabase config yoxdur");
+  // Tab saatlarla açıq qalanda access token (1 saat) bitir və yazılar səssizcə
+  // 401 ilə rədd olunurdu → refresh-dən sonra data "itirdi". İndi sessiya ilə
+  // gedən hər sorğudan əvvəl token yoxlanılır, 401-də yenilənib bir dəfə təkrarlanır.
+  const usesSession = options.auth !== false && !options.token && Boolean(supabaseSession?.access_token);
+  if (usesSession && isSupabaseTokenExpired(supabaseSession)) await ensureFreshSupabaseToken();
   const headers = {
     apikey: cfg.anonKey,
     ...(options.skipJsonContentType ? {} : { "content-type": "application/json" }),
@@ -4572,6 +4599,9 @@ async function supabaseRequest(path, options = {}) {
       return [];
     }
     throw new Error("Offline: " + networkErr.message);
+  }
+  if (response.status === 401 && usesSession && !options._authRetried) {
+    if (await ensureFreshSupabaseToken(true)) return supabaseRequest(path, { ...options, _authRetried: true });
   }
   const textBody = await response.text();
   const payload = textBody ? JSON.parse(textBody) : null;
@@ -5401,6 +5431,24 @@ async function refreshSupabaseToken() {
   }
 }
 
+// Paralel sorğular eyni anda refresh etməsin — tək paylaşılan vəd.
+var supabaseRefreshPromise = null;
+function ensureFreshSupabaseToken(force = false) {
+  if (!supabaseSession?.refresh_token) return Promise.resolve(false);
+  if (!force && !isSupabaseTokenExpired(supabaseSession)) return Promise.resolve(true);
+  if (!supabaseRefreshPromise) {
+    supabaseRefreshPromise = refreshSupabaseToken()
+      .then((ok) => {
+        if (!ok && typeof showToast === "function") {
+          showToast("Sessiyanın vaxtı bitib — dəyişikliklər bu cihazda saxlanılıb. Səhifəni yeniləməzdən əvvəl yenidən daxil olun.", 9000);
+        }
+        return ok;
+      })
+      .finally(() => { supabaseRefreshPromise = null; });
+  }
+  return supabaseRefreshPromise;
+}
+
 async function resumeSupabaseSession() {
   if (!canUseSupabase() || !supabaseSession?.access_token) return false;
 
@@ -5534,10 +5582,52 @@ function scheduleSupabaseSave() {
     return;
   }
   clearTimeout(supabaseSaveTimer);
+  supabaseUnsavedChanges = true;
   supabaseSaveTimer = setTimeout(() => {
-    supabaseSaveState().catch((error) => console.warn("Supabase save failed", error));
+    supabaseSaveState()
+      .then(() => { supabaseUnsavedChanges = false; supabaseSaveFailures = 0; })
+      .catch(handleSupabaseSaveFailure);
   }, 500);
 }
+
+// Yazı alınmayanda əvvəl yalnız console.warn idi — istifadəçi bilmirdi, refresh
+// edəndə dəyişiklik itirdi. İndi xəbərdarlıq + avtomatik təkrar cəhd.
+var supabaseUnsavedChanges = false;
+var supabaseSaveFailures = 0;
+function handleSupabaseSaveFailure(error) {
+  console.warn("Supabase save failed", error);
+  supabaseSaveFailures += 1;
+  if (supabaseSaveFailures === 1 && typeof showToast === "function") {
+    showToast("Dəyişiklik serverə yazılmadı — avtomatik yenidən cəhd edilir. Səhifəni yeniləməyin.", 7000);
+  }
+  const delay = Math.min(60000, 5000 * supabaseSaveFailures);
+  clearTimeout(supabaseSaveTimer);
+  supabaseSaveTimer = setTimeout(() => {
+    supabaseSaveState()
+      .then(() => {
+        supabaseUnsavedChanges = false;
+        if (supabaseSaveFailures && typeof showToast === "function") showToast("Dəyişikliklər serverə yazıldı");
+        supabaseSaveFailures = 0;
+      })
+      .catch(handleSupabaseSaveFailure);
+  }, delay);
+}
+
+window.addEventListener("beforeunload", (event) => {
+  if (!supabaseUnsavedChanges) return;
+  event.preventDefault();
+  event.returnValue = "";
+});
+
+// Tab yenidən görünəndə (səhər qayıdanda, yuxudan sonra) tokeni dərhal yenilə
+// və yazılmamış dəyişiklik varsa göndər.
+document.addEventListener("visibilitychange", async () => {
+  if (document.visibilityState !== "visible" || !supabaseSession?.access_token) return;
+  await ensureFreshSupabaseToken();
+  if (supabaseUnsavedChanges && canWriteWorkspaceData()) {
+    flushSupabaseSave().then(() => { supabaseUnsavedChanges = false; }).catch(handleSupabaseSaveFailure);
+  }
+});
 
 // #14 Offline yazı növbəsi. Oflayn edilən dəyişikliklər lokalda saxlanır; onlayn
 // olanda flush edilir. Optimistik kilid + boş-payload klapanı artıq data itkisindən
@@ -6605,6 +6695,17 @@ async function submitTaskComment(event) {
   render();
 }
 
+// Kanban: kartın boş yerinə klik (və ya Enter) → task detalı (düymələr öz işini görür).
+kanban.addEventListener("click", (event) => {
+  if (event.target.closest("button, a, input, select, textarea, label")) return;
+  const card = event.target.closest("[data-kanban-task]");
+  if (card) openTaskDetail(card.dataset.kanbanTask);
+});
+kanban.addEventListener("keydown", (event) => {
+  if (event.key !== "Enter" || !event.target.matches?.("[data-kanban-task]")) return;
+  openTaskDetail(event.target.dataset.kanbanTask);
+});
+
 [taskList, kanban].forEach((container) => {
   container.addEventListener("click", (event) => {
     const button = event.target.closest("button");
@@ -7384,6 +7485,7 @@ dateRequestList?.addEventListener("click", (event) => {
   render();
 });
 
+document.querySelector("#sidebarAdminLink")?.addEventListener("click", () => openAdminPanel());
 viewTabs.forEach((button) => {
   button.addEventListener("click", () => {
     setView(button.dataset.view);
