@@ -80,7 +80,7 @@ function lvChartFrame(ticks, plot, xLabels) {
       ${ticks.map((t) => `<i class="lv-chart-grid" style="bottom:${(t / top) * 100}%"></i>`).join("")}
       ${plot}
     </div>
-    <div class="lv-chart-x">${xLabels.map((l) => `<span title="${escapeHtml(l.title || l.text)}">${escapeHtml(l.text)}</span>`).join("")}</div>
+    <div class="lv-chart-x ${xLabels.some((l) => l.pos != null) ? "pinned" : ""}">${xLabels.map((l) => `<span title="${escapeHtml(l.title || l.text)}"${l.pos != null ? ` style="left:${l.pos}%"` : ""}>${escapeHtml(l.text)}</span>`).join("")}</div>
   </div>`;
 }
 
@@ -88,8 +88,12 @@ function lvChartFrame(ticks, plot, xLabels) {
 function lvBarChart(categories, series) {
   const ticks = lvNiceTicks(Math.max(1, ...series.flatMap((s) => s.values)));
   const top = ticks[ticks.length - 1];
+  // recharts Tooltip: kateqoriya üzərində boz zolaq + kart (ad, rəngli "seriya : dəyər").
+  const flip = (ci) => ci >= Math.ceil(categories.length / 2);
   const groups = categories.map((c, ci) => `<div class="lv-bar-group">${series.map((s) =>
-    `<span class="lv-bar" style="height:${(s.values[ci] / top) * 100}%;background:${s.color}" title="${escapeHtml(c.title || c.text)} · ${escapeHtml(s.name)}: ${s.values[ci]}"></span>`).join("")}</div>`).join("");
+    `<span class="lv-bar" style="height:${(s.values[ci] / top) * 100}%;background:${s.color}"></span>`).join("")}
+    <div class="lv-tip ${flip(ci) ? "flip" : ""}" role="tooltip"><p>${escapeHtml(c.title || c.text)}</p>${series.map((s) =>
+      `<span style="color:${s.color}">${escapeHtml(s.name)} : ${s.values[ci]}</span>`).join("")}</div></div>`).join("");
   return lvChartFrame(ticks, `<div class="lv-bar-groups">${groups}</div>`, categories)
     + `<div class="lv-chart-legend">${series.map((s) => `<span><i style="background:${s.color}"></i><b style="color:${s.color}">${escapeHtml(s.name)}</b></span>`).join("")}</div>`;
 }
@@ -106,7 +110,20 @@ function lvLineChart(labels, values, max = 100) {
     const p0 = pts[i - 2] || pts[i - 1], p1 = pts[i - 1], p3 = pts[i + 1] || p;
     d += ` C${p1[0] + (p[0] - p0[0]) / 6},${p1[1] + (p[1] - p0[1]) / 6} ${p[0] - (p3[0] - p1[0]) / 6},${p[1] - (p3[1] - p1[1]) / 6} ${p[0]},${p[1]}`;
   });
+  // Hover zonaları: hər ay üçün şaquli xətt + böyüyən nöqtə + tooltip kartı.
+  const step = 100 / Math.max(1, n - 1);
+  const hits = labels.map((label, i) => {
+    const x = i * step;
+    const v = values[i];
+    return `<div class="lv-line-hit" style="left:${x - step / 2}%;width:${step}%">
+      <i class="lv-line-cursor"></i>
+      ${v == null ? "" : `<i class="lv-line-active" style="top:${100 - (v / top) * 100}%"></i>`}
+      <div class="lv-tip ${i >= n / 2 ? "flip" : ""}" role="tooltip"><p>${escapeHtml(label)}</p>
+        <span style="color:var(--d-primary)">${v == null ? "Bu ay son tarixli task yoxdur" : `Məhsuldarlıq : ${v}%`}</span></div>
+    </div>`;
+  }).join("");
   const svg = `<svg class="lv-line-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${d}"/></svg>
-    ${pts.map((p, i) => `<i class="lv-line-dot" style="left:${p[0]}%;top:${p[1]}%" title="${values.filter((v) => v != null)[i]}"></i>`).join("")}`;
-  return lvChartFrame(ticks, svg, labels.map((t) => ({ text: t })));
+    ${pts.map((p) => `<i class="lv-line-dot" style="left:${p[0]}%;top:${p[1]}%"></i>`).join("")}${hits}`;
+  // Ay adları nöqtələrin altına dəqiq düşsün (bərabər hüceyrə yox, i/(n-1) mövqeyi).
+  return lvChartFrame(ticks, svg, labels.map((t, i) => ({ text: t, pos: i * step })));
 }

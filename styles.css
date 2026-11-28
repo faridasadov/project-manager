@@ -10620,3 +10620,24 @@ body:not(.dark-mode) #appShell .novo-sidebar .sidebar-user-role { color: var(--d
 .pm-chat-send svg { width: 16px; height: 16px; }
 #pmChatPanel #pmChatTitle { color: var(--d-fg); }
 #pmChatPanel .pm-chat-head { color: var(--d-fg); }
+
+/* LOVABLE — qrafik tooltip-ləri (recharts Tooltip görünüşü) */
+.lv-tip { position: absolute; top: 12px; left: calc(50% + 12px); z-index: 5; display: none; min-width: 140px; padding: 10px 12px; border: 1px solid var(--d-border); border-radius: 12px; background: var(--d-card); color: var(--d-fg); font-size: 12px; line-height: 1.6; white-space: nowrap; box-shadow: 0 8px 24px -12px rgb(0 0 0 / 0.25); pointer-events: none; }
+.lv-tip.flip { right: calc(50% + 12px); left: auto; }
+.lv-tip p { margin: 0 0 4px; font-weight: 500; color: var(--d-fg); }
+.lv-tip span { display: block; }
+/* Sütun: kateqoriya zolağı (recharts cursor) */
+.lv-bar-group { position: relative; }
+.lv-bar-group::before { content: ""; position: absolute; inset: 0; background: color-mix(in oklab, var(--d-fg) 6%, transparent); opacity: 0; transition: opacity 0.12s; }
+.lv-bar-group:hover::before { opacity: 1; }
+.lv-bar-group:hover .lv-tip { display: block; }
+.lv-bar-group .lv-bar { position: relative; z-index: 1; }
+/* Xətt: hover zonası, şaquli kursor, aktiv nöqtə */
+.lv-line-hit { position: absolute; top: 0; bottom: 0; z-index: 2; }
+.lv-line-cursor { position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; background: var(--d-border); opacity: 0; }
+.lv-line-active { position: absolute; left: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border: 2px solid var(--d-card); border-radius: 50%; background: var(--d-primary); box-shadow: 0 0 0 1px var(--d-primary); opacity: 0; }
+.lv-line-hit:hover .lv-line-cursor, .lv-line-hit:hover .lv-line-active { opacity: 1; }
+.lv-line-hit:hover .lv-tip { display: block; }
+.lv-chart-plot { overflow: visible; }
+.lv-chart-x.pinned { position: relative; display: block; }
+.lv-chart-x.pinned span { position: absolute; top: 6px; transform: translateX(-50%); width: auto; }
