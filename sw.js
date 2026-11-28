@@ -1,7 +1,7 @@
 // Project Manager — Service Worker
 // Strategy: Cache-first for static assets, network-only for API calls
 
-const CACHE = "pm-v241";
+const CACHE = "pm-v243";
 const STATIC = [
   "./",
   "./index.html",

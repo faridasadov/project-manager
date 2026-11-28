@@ -88,7 +88,7 @@ function ensureChatWidget() {
   panel.innerHTML = `
     <header class="pm-chat-head">
       <div class="pm-chat-head-main">
-        <span class="pm-chat-dot"></span>
+        <span class="pm-chat-kicker"><span class="pm-chat-dot"></span>Komanda çatı</span>
         <strong id="pmChatTitle">${escapeHtml(text("chatTitle"))}</strong>
       </div>
       <button type="button" class="pm-chat-x" id="pmChatClose" aria-label="${escapeHtml(text("chatClose"))}">${PM_ICON_CLOSE}</button>
@@ -186,7 +186,10 @@ function setComposerEnabled(on) {
 function selectChannel(key) {
   pmChat.channelKey = key || null;
   const title = document.getElementById("pmChatTitle");
-  if (title) title.textContent = key ? pmChatChannelLabel(key) : text("chatTitle");
+  // Başlıqda emoji-siz ad; kicker kanal növünü göstərir (Lovable Sheet başlığı kimi).
+  if (title) title.textContent = key ? pmChatChannelLabel(key).replace(/^\S+\s/, "") : text("chatTitle");
+  const kicker = document.querySelector("#pmChatPanel .pm-chat-kicker");
+  if (kicker) kicker.lastChild.textContent = key ? (key.startsWith("dm:") ? "Birbaşa mesaj" : "Layihə çatı") : "Komanda çatı";
   setComposerEnabled(Boolean(key));
   pmChat.ids = new Set();
   const scroll = document.getElementById("pmChatScroll");
@@ -217,10 +220,14 @@ function msgInCurrentChannel(m) {
 function chatMessageMarkup(m) {
   const mine = m.sender_id && m.sender_id === currentUser.id;
   const time = new Date(m.created_at).toLocaleString("az-Latn-AZ", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  // Lovable comment-thread üslubu: avatar + kart (ad · vaxt + mətn); özününkü sağda, teal.
+  const name = m.sender_name || "—";
   return `<div class="pm-msg${mine ? " pm-msg-mine" : ""}">
-    ${mine ? "" : `<span class="pm-msg-who">${escapeHtml(m.sender_name || "—")}</span>`}
-    <div class="pm-msg-bubble">${escapeHtml(m.body).replace(/\n/g, "<br>")}</div>
-    <span class="pm-msg-time">${time}</span>
+    ${mine ? "" : (typeof lvAvatar === "function" ? lvAvatar(name, 28) : "")}
+    <div class="pm-msg-card">
+      <div class="pm-msg-meta">${mine ? "" : `<span class="pm-msg-who">${escapeHtml(name)}</span>`}<span class="pm-msg-time">${time}</span></div>
+      <div class="pm-msg-bubble">${escapeHtml(m.body).replace(/\n/g, "<br>")}</div>
+    </div>
   </div>`;
 }
 
