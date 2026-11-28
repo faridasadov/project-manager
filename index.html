@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
-  <link rel="stylesheet" href="styles.css?v=202611281410-15986cd">
+  <link rel="stylesheet" href="styles.css?v=202611281419-4ec2220">
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#136f63">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1765,10 +1765,15 @@
           <!-- Komanda mərkəzi (modules/dashboard-2027.js). Köhnə KPI sırası və
                insight-grid gizlidir — geri qaytarmaq üçün hidden-i sil. -->
           <div id="dash27Head"></div>
-          <!-- Dashboard-da yalnız axtarış var (filtrlər yox): dashboard bütün
-               portfeli göstərir və filtrlərə tabe deyil. Nəticəyə klikləyəndə
-               Tasklar görünüşünə keçilir. -->
-          <div class="dash-search-wrap">
+          <dialog id="d27Cmd" class="d27-cmd" aria-label="Axtarış və əmrlər">
+            <div class="d27-cmd-input">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <input id="d27CmdInput" type="search" autocomplete="off" placeholder="Task, layihə və ya şəxs axtar…" aria-controls="d27CmdList">
+            </div>
+            <div id="d27CmdList" class="d27-cmd-list" role="listbox"></div>
+          </dialog>
+          <!-- Köhnə dashboard axtarışı — Ctrl+K pəncərəsi əvəz edir. -->
+          <div class="dash-search-wrap" hidden>
             <input id="dashSearchInput" type="search" autocomplete="off"
                    placeholder="Task, layihə, məsul şəxs axtar…" data-i18n-placeholder="searchPlaceholder"
                    role="combobox" aria-expanded="false" aria-controls="dashSearchResults">
@@ -2031,10 +2036,10 @@
   <script src="supabase/supabase-config.js"></script>
   <!-- #4 bundle: 27 modul + script.js → tək fayl (scripts/build.mjs ilə yaradılır). -->
   <!-- Mənbələr modules/*.js + script.js-də redaktə olunur, sonra `npm run build`. -->
-  <script src="app.bundle.js?v=202611281410-15986cd"></script>
+  <script src="app.bundle.js?v=202611281419-4ec2220"></script>
   <!-- vanilla Motion (framer-motion sibling) — KPI count-up & spring mikro-interaksiyalar -->
   <script type="module">
-    import { animate } from "./modules/vendor/motion.js?v=202611281410-15986cd";
+    import { animate } from "./modules/vendor/motion.js?v=202611281419-4ec2220";
     window.motionAnimate = animate;
   </script>
 </body>

@@ -7014,32 +7014,72 @@ function renderDashboard2027() {
   animateKpiCountUp(body);
 }
 
+const dash27Cmd = document.querySelector("#d27Cmd");
+const dash27CmdInput = document.querySelector("#d27CmdInput");
+const dash27CmdList = document.querySelector("#d27CmdList");
+
+function renderDash27Command() {
+  if (!dash27CmdList) return;
+  const tasks = accessibleTasks();
+  dash27CmdList.innerHTML = dash27CommandItems(tasks, dash27Attention(tasks), dash27CmdInput?.value);
+}
+
+function openDash27Command() {
+  if (!dash27Cmd || dash27Cmd.open) return;
+  dash27CmdInput.value = "";
+  renderDash27Command();
+  dash27Cmd.showModal();
+  dash27CmdInput.focus();
+}
+
 function handleDash27Click(event) {
-  if (handleDashboardTaskClick(event)) return;
-  const period = event.target.closest("button[data-dash-period]");
+  const open = event.target.closest("[data-d27-open]");
+  if (open) {
+    if (dash27Cmd?.open) dash27Cmd.close();
+    openTaskDetail(open.dataset.d27Open);
+    return;
+  }
+  const date = event.target.closest("[data-d27-date]");
+  if (date) {
+    editTask(date.dataset.d27Date, { readonly: !canManageTasks() });
+    requestAnimationFrame(() => endDate?.focus());
+    return;
+  }
+  const period = event.target.closest("[data-d27-period]");
   if (period) {
-    dash27State.period = Number(period.dataset.dashPeriod) || 7;
+    dash27State.period = period.dataset.d27Period;
     renderDashboard2027();
     return;
   }
-  const sort = event.target.closest("button[data-dash-sort]");
+  const sort = event.target.closest("[data-d27-sort]");
   if (sort) {
-    const key = sort.dataset.dashSort;
-    dash27State.sortDir = dash27State.sortKey === key && dash27State.sortDir === "asc" ? "desc" : "asc";
+    const key = sort.dataset.d27Sort;
+    dash27State.sortDir = dash27State.sortKey === key
+      ? (dash27State.sortDir === "asc" ? "desc" : "asc")
+      : (key === "name" ? "asc" : "desc");
     dash27State.sortKey = key;
     renderDashboard2027();
     return;
   }
-  const view = event.target.closest("button[data-dash-view]");
-  if (view) setView(view.dataset.dashView);
+  if (event.target.closest("[data-d27-more]")) {
+    dash27State.showAllAttention = !dash27State.showAllAttention;
+    renderDashboard2027();
+    return;
+  }
+  const view = event.target.closest("[data-d27-view]");
+  if (view) { setView(view.dataset.d27View); return; }
+  if (event.target.closest("[data-d27-cmd]")) openDash27Command();
 }
 
 document.querySelector("#dash27Head")?.addEventListener("click", handleDash27Click);
 document.querySelector("#dash27")?.addEventListener("click", handleDash27Click);
+dash27CmdList?.addEventListener("click", handleDash27Click);
+dash27CmdInput?.addEventListener("input", renderDash27Command);
+dash27Cmd?.addEventListener("click", (event) => { if (event.target === dash27Cmd) dash27Cmd.close(); });
 document.addEventListener("keydown", (event) => {
-  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k" && currentView === "dashboard") {
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k" && currentView === "dashboard" && currentUser) {
     event.preventDefault();
-    dashSearchInput?.focus();
+    if (dash27Cmd?.open) dash27Cmd.close(); else openDash27Command();
   }
 });
 
