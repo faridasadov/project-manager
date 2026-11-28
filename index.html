@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
-  <link rel="stylesheet" href="styles.css?v=202611281335-861fac7">
+  <link rel="stylesheet" href="styles.css?v=202611281410-15986cd">
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#136f63">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1762,6 +1762,9 @@
         </div>
 
         <section id="dashboardView" class="view active-view">
+          <!-- Komanda mərkəzi (modules/dashboard-2027.js). Köhnə KPI sırası və
+               insight-grid gizlidir — geri qaytarmaq üçün hidden-i sil. -->
+          <div id="dash27Head"></div>
           <!-- Dashboard-da yalnız axtarış var (filtrlər yox): dashboard bütün
                portfeli göstərir və filtrlərə tabe deyil. Nəticəyə klikləyəndə
                Tasklar görünüşünə keçilir. -->
@@ -1771,8 +1774,9 @@
                    role="combobox" aria-expanded="false" aria-controls="dashSearchResults">
             <div id="dashSearchResults" class="dash-search-results" hidden role="listbox"></div>
           </div>
-          <div id="dashKpi" class="dash-kpi-row"></div>
-          <div class="insight-grid">
+          <div id="dash27" class="d27"></div>
+          <div id="dashKpi" class="dash-kpi-row" hidden></div>
+          <div class="insight-grid" hidden>
             <article class="panel dashboard-panel" data-dashboard-panel="status" draggable="true">
               <div class="section-head">
                 <div>
@@ -2027,10 +2031,10 @@
   <script src="supabase/supabase-config.js"></script>
   <!-- #4 bundle: 27 modul + script.js → tək fayl (scripts/build.mjs ilə yaradılır). -->
   <!-- Mənbələr modules/*.js + script.js-də redaktə olunur, sonra `npm run build`. -->
-  <script src="app.bundle.js?v=202611281335-861fac7"></script>
+  <script src="app.bundle.js?v=202611281410-15986cd"></script>
   <!-- vanilla Motion (framer-motion sibling) — KPI count-up & spring mikro-interaksiyalar -->
   <script type="module">
-    import { animate } from "./modules/vendor/motion.js?v=202611281335-861fac7";
+    import { animate } from "./modules/vendor/motion.js?v=202611281410-15986cd";
     window.motionAnimate = animate;
   </script>
 </body>

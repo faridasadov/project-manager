@@ -2500,6 +2500,7 @@ function dashIcon(name) {
 }
 
 function renderDashboard() {
+  renderDashboard2027();
   const shownTasks = accessibleTasks();
   const totalReal = shownTasks.length;
   const total = Math.max(1, totalReal);
@@ -7000,6 +7001,46 @@ document.addEventListener("click", (event) => {
   if (event.target.closest(".dash-search-wrap")) return;
   dashSearchResults.hidden = true;
   dashSearchInput?.setAttribute("aria-expanded", "false");
+});
+
+// ── Komanda mərkəzi (modules/dashboard-2027.js) ─────────────────────────────
+function renderDashboard2027() {
+  const head = document.querySelector("#dash27Head");
+  const body = document.querySelector("#dash27");
+  if (!head || !body) return;
+  const { head: headHtml, body: bodyHtml } = dash27Markup(accessibleTasks());
+  head.innerHTML = headHtml;
+  body.innerHTML = bodyHtml;
+  animateKpiCountUp(body);
+}
+
+function handleDash27Click(event) {
+  if (handleDashboardTaskClick(event)) return;
+  const period = event.target.closest("button[data-dash-period]");
+  if (period) {
+    dash27State.period = Number(period.dataset.dashPeriod) || 7;
+    renderDashboard2027();
+    return;
+  }
+  const sort = event.target.closest("button[data-dash-sort]");
+  if (sort) {
+    const key = sort.dataset.dashSort;
+    dash27State.sortDir = dash27State.sortKey === key && dash27State.sortDir === "asc" ? "desc" : "asc";
+    dash27State.sortKey = key;
+    renderDashboard2027();
+    return;
+  }
+  const view = event.target.closest("button[data-dash-view]");
+  if (view) setView(view.dataset.dashView);
+}
+
+document.querySelector("#dash27Head")?.addEventListener("click", handleDash27Click);
+document.querySelector("#dash27")?.addEventListener("click", handleDash27Click);
+document.addEventListener("keydown", (event) => {
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k" && currentView === "dashboard") {
+    event.preventDefault();
+    dashSearchInput?.focus();
+  }
 });
 
 deadlineAlerts?.addEventListener("click", (event) => { handleDashboardTaskClick(event); });
