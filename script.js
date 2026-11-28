@@ -3174,6 +3174,32 @@ taskDetailBody?.addEventListener("submit", (event) => {
   const task = appState.tasks.find((t) => t.id === taskId);
   const value = form.elements.text.value.trim();
   if (!task || !value) return;
+  const norm = (v) => String(v || "").trim().toLocaleLowerCase("az");
+  const baseIndex = PROJECT_STAGES.findIndex((key) => norm(stageLabel(key)) === norm(value) || norm(key) === norm(value));
+  if (baseIndex >= 0) {
+    const idx = Math.max(0, PROJECT_STAGES.indexOf(task.stage || "order"));
+    const open = task.stageOpen !== false;
+    const expected = open ? idx + 1 : idx;
+    if (baseIndex < idx || (baseIndex === idx && open)) { showToast(`"${stageLabel(PROJECT_STAGES[baseIndex])}" artıq siyahıdadır`); return; }
+    if (open) { showToast(`Əvvəlcə cari mərhələni bitirin: ${stageLabel(PROJECT_STAGES[idx])}`); return; }
+    if (baseIndex !== expected) { showToast(`Mərhələlər ardıcıl gedir — növbəti: ${stageLabel(PROJECT_STAGES[expected])}`); return; }
+    if (!canChangeTaskStage(task)) { showToast(text("stageNoPermission")); return; }
+    task.stageOpen = true;
+    task.stageHistory = Array.isArray(task.stageHistory) ? task.stageHistory : [];
+    task.stageHistory.push({
+      stage: task.stage,
+      action: "start",
+      at: new Date().toISOString(),
+      by: currentUser?.profile?.fullName || currentUser?.username || "system",
+      note: ""
+    });
+    recordAudit("task.stage", "task", task.id, `${stageLabel(task.stage)} — başladı`);
+    saveTasks();
+    scheduleSupabaseSave?.();
+    openTaskDetail(taskId);
+    render();
+    return;
+  }
   task.checklist = Array.isArray(task.checklist) ? task.checklist : [];
   task.checklist.push({ id: createId(), text: value, done: false });
   saveTasks();
@@ -3744,7 +3770,10 @@ function renderTaskStageStepper(task) {
       <span class="lv-check-text"><span class="lv-check-label">${label}</span>${meta || ""}</span>
       ${del || ""}
     </li>`;
+  const currentOpen = task.stageOpen !== false || baseDone(idx);
+  const visibleBase = (i) => i < idx || (i === idx && currentOpen);
   const baseRows = PROJECT_STAGES.map((key, i) => {
+    if (!visibleBase(i)) return "";
     const done = baseDone(i);
     let meta = "";
     if (done) {
@@ -3765,15 +3794,20 @@ function renderTaskStageStepper(task) {
     input: `<input type="checkbox" data-checklist-toggle="${c.id}" ${c.done ? "checked" : ""} ${canEdit ? "" : "disabled"}>`,
     del: canEdit ? `<button type="button" class="lv-check-del" data-checklist-del="${c.id}" aria-label="Sil">${lvIcon("trash2")}</button>` : ""
   }) + noteForm("custom", c.id)).join("");
-  const doneCount = PROJECT_STAGES.filter((_, i) => baseDone(i)).length + custom.filter((c) => c.done).length;
-  const total = PROJECT_STAGES.length + custom.length;
+  const doneCount = PROJECT_STAGES.filter((_, i) => visibleBase(i) && baseDone(i)).length + custom.filter((c) => c.done).length;
+  const total = PROJECT_STAGES.filter((_, i) => visibleBase(i)).length + custom.length;
+  // Hazır mərhələ təklifləri: hələ başlanmayan əsas mərhələlər (yazanda kömək kimi).
+  const firstFree = currentOpen ? idx + 1 : idx;
+  const suggestions = PROJECT_STAGES.slice(firstFree).map((key) => `<option value="${escapeHtml(stageLabel(key))}"></option>`).join("");
+  const listId = `stageSuggest-${escapeHtml(task.id)}`;
   return `
     <section class="task-detail-section checklist-section lv-stage-card" data-checklist-task="${escapeHtml(task.id)}">
       <h3 class="lv-sec-title"><span>Mərhələlər</span><small>${doneCount}/${total}</small></h3>
       <ul class="lv-check-list">${baseRows}${customRows}</ul>
       ${canEdit ? `
       <form class="lv-check-add" data-checklist-add="${escapeHtml(task.id)}">
-        <input type="text" name="text" placeholder="Yeni mərhələ əlavə et" autocomplete="off" required>
+        <input type="text" name="text" list="${listId}" placeholder="Yeni mərhələ əlavə et" autocomplete="off" required>
+        <datalist id="${listId}">${suggestions}</datalist>
         <button type="submit">${lvIcon("plus")}Əlavə et</button>
       </form>` : ""}
     </section>`;
@@ -3813,6 +3847,7 @@ function changeTaskStage(taskId, dir, noteText) {
   const note = noteText !== undefined ? noteText : window.prompt(text("stageNotePrompt"), "");
   if (note === null) return; // istifadəçi ləğv etdi
   task.stage = PROJECT_STAGES[next];
+  task.stageOpen = dir !== "next";
   task.stageHistory = Array.isArray(task.stageHistory) ? task.stageHistory : [];
   task.stageHistory.push({
     stage: task.stage,

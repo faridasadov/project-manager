@@ -10560,3 +10560,4 @@ body:not(.dark-mode) #appShell .novo-sidebar .sidebar-user-role { color: var(--d
 .lv-stage-note-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--d-border); }
 .lv-stage-note-bar > div { display: flex; gap: 6px; }
 .lv-stage-note-bar .lv-dlg-ghost, .lv-stage-note-bar .lv-dlg-primary { height: 32px; padding: 0 12px; border-radius: 8px; font-size: 12px; }
+.lv-check-add input::-webkit-calendar-picker-indicator { opacity: 0.5; }
