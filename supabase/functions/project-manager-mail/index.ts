@@ -424,6 +424,55 @@ async function loadWorkspaceProvider(workspaceId: string): Promise<string> {
 }
 
 // ── Digest run (called by hourly cron) ────────────────────────────────────
+// Son tarixə ≤3 gün qalan açıq tasklar → LAYİHƏ RƏHBƏRİNƏ (project.managerIds)
+// gündəlik bir mail (saat 09:00 Bakı; cron saatlıq olduğu üçün gündə 1 dəfə).
+const DEADLINE_WARN_DAYS = 3;
+const DEADLINE_WARN_HOUR = 9;
+async function runDeadlineWarnings(ws: { workspaceId: string; state: AppState; emailProvider?: string }) {
+  const tz = "Asia/Baku";
+  if (hourInTz(tz) !== DEADLINE_WARN_HOUR) return { sent: [] as string[], errors: [] as string[] };
+  const today = todayInTz(tz);
+  const users = ws.state.users || [];
+  const projects = (ws.state.projects || []).filter((p) => !p.archived);
+  const tasks = ws.state.tasks || [];
+  const { transporter, from } = transportFor(ws.emailProvider);
+  const sent: string[] = [];
+  const errors: string[] = [];
+  for (const project of projects) {
+    const due = tasks
+      .filter((t) => (t.project === project.name || t.project === project.id) && t.status !== "Bitib" && isOpen(t))
+      .map((t) => ({ t, d: daysUntil(t.end, today) }))
+      .filter((x) => x.d !== null && x.d >= 0 && x.d <= DEADLINE_WARN_DAYS)
+      .sort((a, b) => (a.d as number) - (b.d as number));
+    if (!due.length) continue;
+    const emails = (project.managerIds || [])
+      .map((id) => users.find((u) => u.id === id)?.profile?.email?.trim())
+      .filter((e): e is string => Boolean(e));
+    if (!emails.length) continue;
+    const lines = due.map(({ t, d }) =>
+      `• ${t.name} — son tarix ${t.end}${d === 0 ? " (BU GÜN)" : ` (${d} gün qalıb)`}${typeof t.progress === "number" ? `, icra ${t.progress}%` : ""}`);
+    const subject = `⏰ ${project.name}: ${due.length} taskın son tarixinə ${DEADLINE_WARN_DAYS} gündən az qalıb`;
+    const text = `Salam,
+
+"${project.name}" layihəsində son tarixinə ${DEADLINE_WARN_DAYS} gün və ya daha az qalan açıq tasklar:
+
+${lines.join("
+")}
+
+Project Manager`;
+    for (const email of [...new Set(emails)]) {
+      try {
+        await transporter.sendMail({ from, to: email, subject, text });
+        sent.push(email);
+        await insertNotification(ws.workspaceId, "deadline-warning", email, subject, text);
+      } catch (err) {
+        errors.push(`${email}: ${String((err as Error)?.message || err)}`);
+      }
+    }
+  }
+  return { sent, errors };
+}
+
 async function runDigests() {
   const workspaces = await loadWorkspaces();
   const sent: Array<{ email: string; kind: string }> = [];
@@ -431,6 +480,13 @@ async function runDigests() {
 
   for (const ws of workspaces) {
     const state = ws.state;
+    try {
+      const dw = await runDeadlineWarnings(ws);
+      dw.sent.forEach((email) => sent.push({ email, kind: "deadline-warning" }));
+      dw.errors.forEach((e) => errors.push({ email: "deadline-warning", error: e }));
+    } catch (err) {
+      errors.push({ email: "deadline-warning", error: String((err as Error)?.message || err) });
+    }
     // Bu workspace-in öz SMTP-si varsa onun üzərindən, yoxsa platform default.
     const { transporter, from } = transportFor(ws.emailProvider);
     const users = state.users || [];

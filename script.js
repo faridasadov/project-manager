@@ -5325,6 +5325,7 @@ function getSupabaseClient() {
 }
 
 function supabaseRealtimeConnect(workspaceId) {
+  setTimeout(refreshDeadlineBell, 1500); // (15) girişdən sonra deadline bildirişləri
   if (!canUseSupabase() || !workspaceId) return;
   const client = getSupabaseClient();
   if (!client) return;
@@ -6427,7 +6428,7 @@ function purgeStaleDeadlineNotifications() {
   if (changed) saveNotifications();
 }
 
-function sendDeadlineNotifications() {
+function sendDeadlineNotifications({ email = true } = {}) {
   purgeStaleDeadlineNotifications(); // əvvəlcə köhnəlmişləri sil
   const alerts = riskyTasks();
   if (!alerts.length) return;
@@ -6445,15 +6446,26 @@ function sendDeadlineNotifications() {
       addNotification(`${alert.label}: ${task.name}`, "", { type: "deadline", taskId: task.id, status: alert.type });
     }
   });
-  if ("Notification" in window && Notification.permission === "granted") {
+  // Brauzer pop-up-ları yalnız istifadəçi özü "bildirişləri aç" deyəndə (saatlıq
+  // avtomatik yenilənmədə təkrar pop-up çıxmasın).
+  if (email && "Notification" in window && Notification.permission === "granted") {
     alerts.slice(0, 3).forEach(({ task, alert }) => {
       new Notification(`${alert.label}: ${task.name}`, {
         body: `${getProject(task)} - ${shortDate(task.end)}`
       });
     });
   }
-  sendOnlineDeadlineEmail(alerts);
+  if (email) sendOnlineDeadlineEmail(alerts);
 }
+
+// (15) Son tarixə ≤3 gün qalan / gecikmiş tasklar bell-də avtomatik görünsün
+// (əvvəl yalnız "bildirişləri aç" düyməsində). Mail serverdən gedir
+// (project-manager-mail: layihə rəhbərinə gündəlik), ona görə burada email yox.
+function refreshDeadlineBell() {
+  if (!currentUser || isSuperAdmin()) return;
+  try { sendDeadlineNotifications({ email: false }); renderNotificationBadge?.(); } catch (error) { console.warn("Deadline bildirişi:", error?.message); }
+}
+setInterval(refreshDeadlineBell, 60 * 60 * 1000);
 
 async function sendOnlineDeadlineEmail(alerts) {
   if (!appSettings.emailEnabled) return;
