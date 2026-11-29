@@ -127,3 +127,88 @@ function lvLineChart(labels, values, max = 100) {
   // Ay adları nöqtələrin altına dəqiq düşsün (bərabər hüceyrə yox, i/(n-1) mövqeyi).
   return lvChartFrame(ticks, svg, labels.map((t, i) => ({ text: t, pos: i * step })));
 }
+
+// ── RU/EN: yeni (Lovable) UI mətnləri üçün lüğət qatı ─────────────────────
+// Şablonlar AZ yazılıb; dil RU/EN olanda render-dən sonra mətn düyünləri,
+// placeholder və title-lar burada tərcümə olunur. AZ-da heç nə dəyişmir.
+const LV_I18N = {
+  "Diqqət tələb edir": ["Требует внимания", "Needs attention"],
+  "Gecikən və bloklanmış tasklar — ən kritik yuxarıda": ["Просроченные и заблокированные — самые критичные сверху", "Overdue and blocked tasks — most critical first"],
+  "Növbəti addımlar": ["Следующие шаги", "Next steps"],
+  "Dataya əsasən tövsiyələr": ["Рекомендации по данным", "Data-driven suggestions"],
+  "Tamamlanma trendi": ["Тренд выполнения", "Completion trend"],
+  "Tamamlanan": ["Выполнено", "Completed"],
+  "Plan": ["План", "Plan"],
+  "Həftəlik": ["Неделя", "Weekly"], "Aylıq": ["Месяц", "Monthly"], "İllik": ["Год", "Yearly"],
+  "Yaxın deadline-lar": ["Ближайшие дедлайны", "Upcoming deadlines"],
+  "Növbəti 6 açıq task": ["Следующие 6 открытых задач", "Next 6 open tasks"],
+  "Status bölgüsü": ["Распределение по статусам", "Status breakdown"],
+  "Portfel sağlamlığı": ["Здоровье портфеля", "Portfolio health"],
+  "Başlığa klikləyərək sırala": ["Нажмите заголовок для сортировки", "Click a header to sort"],
+  "Son fəaliyyət": ["Последняя активность", "Recent activity"],
+  "Komandada nə dəyişdi": ["Что изменилось в команде", "What changed in the team"],
+  "Komanda yüklənməsi": ["Загрузка команды", "Team load"],
+  "Bu həftə plan saatı vs. tutum": ["Плановые часы недели vs. ёмкость", "This week planned hours vs. capacity"],
+  "Cəmi task": ["Всего задач", "Total tasks"], "Aktiv": ["Активные", "Active"], "Tamamlandı": ["Выполнено", "Completed"],
+  "Gecikmiş": ["Просрочено", "Overdue"], "Bloklanmış": ["Заблокировано", "Blocked"],
+  "Plan / Fakt saat": ["План / Факт часы", "Plan / Actual hours"], "IPMA balı": ["Балл IPMA", "IPMA score"],
+  "Layihə": ["Проект", "Project"], "İcra": ["Выполнение", "Progress"], "Cədvəl fərqi": ["Отклонение", "Schedule variance"],
+  "Risk": ["Риск", "Risk"], "Risk altında": ["Под риском", "At risk"],
+  "Aç": ["Открыть", "Open"], "Tarix dəyiş": ["Сменить дату", "Change date"], "Hamısını göstər": ["Показать все", "Show all"],
+  "Daha az göstər": ["Показать меньше", "Show less"], "bu gün": ["сегодня", "today"], "cari mərhələ": ["текущий этап", "current stage"],
+  "əlavə mərhələ": ["доп. этап", "extra stage"], "Mərhələlər": ["Этапы", "Stages"], "Vaxt jurnalı": ["Журнал времени", "Time log"],
+  "Yeni mərhələ əlavə et": ["Добавить этап", "Add a stage"], "Əlavə et": ["Добавить", "Add"], "Bitdi": ["Готово", "Done"],
+  "Geri al": ["Отменить", "Undo"], "Ləğv": ["Отмена", "Cancel"], "Təsdiq et": ["Подтвердить", "Confirm"],
+  "Şərh yaz… (istəyə bağlı)": ["Комментарий… (необязательно)", "Comment… (optional)"],
+  "Hələ vaxt qeydi yoxdur": ["Пока нет записей времени", "No time entries yet"], "Saat": ["Часы", "Hours"],
+  "Qeyd (istəyə bağlı)": ["Заметка (необязательно)", "Note (optional)"], "Fayl seç": ["Выбрать файл", "Choose file"],
+  "Qeyd et": ["Упомянуть", "Mention"], "İrəliləyiş": ["Прогресс", "Progress"], "Layihə rəngi": ["Цвет проекта", "Project colour"],
+  "İrəliləyişi yenilə": ["Обновить прогресс", "Update progress"], "tamamlandı": ["выполнено", "completed"],
+  "Tarix aralığı": ["Период", "Date range"], "Plan / Fakt saat ": ["План / Факт часы", "Plan / Actual hours"],
+  "Məhsuldarlıq trendi": ["Тренд продуктивности", "Productivity trend"],
+  "Vaxtında bitən tasklar, % (0–100)": ["Задачи в срок, % (0–100)", "On-time tasks, % (0–100)"],
+  "Aktiv, planlaşdırılan və bitmiş": ["Активные, плановые и завершённые", "Active, planned and done"],
+  "Planlaşdırılıb": ["Запланировано", "Planned"], "Davam edir": ["В работе", "In progress"], "Bitib": ["Завершено", "Done"],
+  "Bloklanıb": ["Заблокировано", "Blocked"], "İcra var, status Plan": ["Есть прогресс, статус План", "Progress but status Plan"],
+  "100%, bitirilməyib": ["100%, не закрыта", "100%, not closed"], "Komanda çatı": ["Командный чат", "Team chat"],
+  "Layihə çatı": ["Чат проекта", "Project chat"], "Birbaşa mesaj": ["Личное сообщение", "Direct message"],
+  "İzləyicilər": ["Наблюдатели", "Watchers"], "Qeyd": ["Заметка", "Note"], "İzləyici yoxdur": ["Нет наблюдателей", "No watchers"],
+  "🔔 İzlə": ["🔔 Следить", "🔔 Watch"], "🔕 İzləmə": ["🔕 Не следить", "🔕 Unwatch"], "Hələ əlavə mərhələ yoxdur": ["Пока нет доп. этапов", "No extra stages yet"],
+  "Hər şey qaydasındadır — gecikən və ya bloklanmış task yoxdur.": ["Всё в порядке — нет просроченных и заблокированных задач.", "All good — no overdue or blocked tasks."]
+};
+const LV_I18N_PATTERNS = [
+  [/^(\d+) gecikmiş$/, ["$1 просрочено", "$1 overdue"]],
+  [/^(\d+) bloklanmış$/, ["$1 заблокировано", "$1 blocked"]],
+  [/^(\d+) gün gecikir$/, ["просрочено на $1 дн.", "$1 days overdue"]],
+  [/^(\d+) gün$/, ["$1 дн.", "$1 days"]],
+  [/^(\d+) task$/, ["$1 задач", "$1 tasks"]],
+  [/^Hamısını göstər \(\+(\d+)\)$/, ["Показать все (+$1)", "Show all (+$1)"]],
+  [/^Son tarix (.+)$/, ["Срок $1", "Due $1"]],
+  [/^(\d+) saat$/, ["$1 ч", "$1 h"]]
+];
+function lvTranslateText(s) {
+  const lang = typeof currentLanguage !== "undefined" ? currentLanguage : "az";
+  if (lang === "az" || !s) return s;
+  const i = lang === "ru" ? 0 : 1;
+  const trimmed = s.trim();
+  if (!trimmed) return s;
+  const hit = LV_I18N[trimmed];
+  if (hit) return s.replace(trimmed, hit[i]);
+  for (const [re, out] of LV_I18N_PATTERNS) if (re.test(trimmed)) return s.replace(trimmed, trimmed.replace(re, out[i]));
+  return s;
+}
+function lvTranslateTree(root) {
+  const lang = typeof currentLanguage !== "undefined" ? currentLanguage : "az";
+  if (lang === "az" || !root) return;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    const next = lvTranslateText(n.nodeValue);
+    if (next !== n.nodeValue) n.nodeValue = next;
+  }
+  root.querySelectorAll?.("[placeholder],[title],[aria-label]").forEach((el) => {
+    ["placeholder", "title", "aria-label"].forEach((a) => {
+      const v = el.getAttribute(a);
+      if (v) { const t = lvTranslateText(v); if (t !== v) el.setAttribute(a, t); }
+    });
+  });
+}

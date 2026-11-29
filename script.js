@@ -2836,6 +2836,7 @@ function openTaskDetail(id) {
     <div class="task-detail-section">${renderComments(task)}</div>
     ${renderTimeLog(task)}
   `;
+  if (typeof lvTranslateTree === "function") lvTranslateTree(taskDetailModal);
   raiseModal(taskDetailModal);
   taskDetailModal.classList.add("open");
   taskDetailModal.setAttribute("aria-hidden", "false");
@@ -4232,6 +4233,7 @@ function render() {
   renderPlatformConsole();
   renderViews();
   renderRoleMatrix();
+  if (typeof lvTranslateTree === "function") lvTranslateTree(document.querySelector("#appShell"));
   if (typeof maybeAutoStartTour === "function") maybeAutoStartTour();
 }
 
@@ -7200,6 +7202,8 @@ function renderDashboard2027() {
   const { head: headHtml, body: bodyHtml } = dash27Markup(accessibleTasks());
   head.innerHTML = headHtml;
   body.innerHTML = bodyHtml;
+  lvTranslateTree(head);
+  lvTranslateTree(body);
   animateKpiCountUp(body);
 }
 
@@ -7676,6 +7680,7 @@ function openCalendarDayDrawer(date) {
         ${lvProgressBar(progress)}
       </button>`;
   }).join("");
+  lvTranslateTree(calDayDrawer);
   calDayDrawer.hidden = false;
   requestAnimationFrame(() => calDayDrawer.classList.add("open"));
   calDayDrawer.querySelector("[data-cal-open-task]")?.focus();
