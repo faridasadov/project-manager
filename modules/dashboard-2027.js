@@ -563,9 +563,9 @@ function dash27HealthMarkup(rows) {
       return `<tr>
         <td><div class="name"><i class="${risk ? "warning" : "primary"}"></i><span>${escapeHtml(p.name)}</span>${risk ? `<span class="d27-badge-risk">Risk altında</span>` : ""}</div></td>
         <td><div class="prog"><div class="bar"><div style="width:${Math.min(100, p.progress)}%"></div></div><span>${p.progress}%</span></div></td>
-        <td><span class="num ${v <= -7 ? "warning" : v > 0 ? "primary" : ""}">${v > 0 ? `+${v}` : v < 0 ? `−${Math.abs(v)}` : "0"} gün</span></td>
-        <td><span class="num ${p.risks >= 4 ? "warning" : ""}">${p.risks}</span></td>
-        <td><strong>${p.ipma}</strong><span class="of"> / 100</span></td></tr>`;
+        <td data-label="Cədvəl fərqi"><span class="num ${v <= -7 ? "warning" : v > 0 ? "primary" : ""}">${v > 0 ? `+${v}` : v < 0 ? `−${Math.abs(v)}` : "0"} gün</span></td>
+        <td data-label="Risk"><span class="num ${p.risks >= 4 ? "warning" : ""}">${p.risks}</span></td>
+        <td data-label="IPMA balı"><strong>${p.ipma}</strong><span class="of"> / 100</span></td></tr>`;
     }).join("")}</tbody></table></div>` : `<div class="d27-empty">${dash27Icon("check")}Task-ı olan layihə yoxdur.</div>`;
   return dash27Panel({ cls: "d27-col-8", title: "Portfel sağlamlığı", subtitle: "Başlığa klikləyərək sırala", icon: "flag", body });
 }

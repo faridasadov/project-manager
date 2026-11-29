@@ -822,6 +822,7 @@ function projectCardMarkup(project) {
             <h3>${name}</h3>
           </div>
           <button class="lv-open" type="button" data-project-action="open" data-project="${name}" aria-label="${name} — ${text("openProject")}">${lvIcon("arrowUpRight")}</button>
+          <button class="lv-more-btn" type="button" data-project-more aria-expanded="false" aria-label="${name} — əməliyyatlar">${lvIcon("moreHorizontal")}</button>
         </div>
         <div class="lv-badges">
           ${lvStatusBadge(project.status)}

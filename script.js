@@ -2627,7 +2627,7 @@ function renderCalendarMarkup(compact = false) {
     const more = dayTasks.length > 3 ? `<span class="cal-more">+${dayTasks.length - 3}</span>` : "";
     return `
       <button class="${cls}" type="button" data-calendar-day="${date}">
-        <span class="cal-dayhead"><span class="cal-daynum">${day}</span>${more}</span>
+        <span class="cal-dayhead" data-wd="${AZ_WEEKDAYS_SHORT_MON[(dow + 6) % 7]}"><span class="cal-daynum">${day}</span>${more}</span>
         <span class="cal-chips">${chips}</span>
       </button>`;
   }).join("");
@@ -7650,6 +7650,46 @@ function handleCalendarClick(event) {
   if (calendarTasksForDate(selectedCalendarDay).length) openCalendarDayDrawer(selectedCalendarDay);
 }
 
+// Mobil aşağı menyu: 5 əsas bölmə + "Daha çox" paneli (Gantt, Komandalar,
+// Hesabat, Admin). Panel düymələri əsl sidebar düymələrini klikləyir.
+const mobileMoreBtn = document.querySelector("#mobileMoreBtn");
+const mobileMoreSheet = document.querySelector("#mobileMoreSheet");
+let mobileMoreItems = [];
+
+function closeMobileMore() {
+  if (!mobileMoreSheet || mobileMoreSheet.hidden) return;
+  mobileMoreSheet.hidden = true;
+  mobileMoreBtn?.setAttribute("aria-expanded", "false");
+  mobileMoreBtn?.focus();
+}
+
+mobileMoreBtn?.addEventListener("click", () => {
+  if (!mobileMoreSheet.hidden) { closeMobileMore(); return; }
+  mobileMoreItems = [...document.querySelectorAll(
+    '.sidebar-menu .view-tab[data-view="gantt"], .sidebar-menu .view-tab[data-view="teams"], .sidebar-menu .view-tab[data-view="reports"], #sidebarAdminLink:not([hidden])'
+  )];
+  mobileMoreSheet.querySelector(".lv-more-grid").innerHTML = mobileMoreItems.map((btn, i) =>
+    `<button type="button" class="lv-more-item ${btn.classList.contains("active") ? "active" : ""}" data-more-index="${i}">${btn.innerHTML}</button>`
+  ).join("");
+  lvTranslateTree(mobileMoreSheet);
+  mobileMoreSheet.hidden = false;
+  mobileMoreBtn.setAttribute("aria-expanded", "true");
+  mobileMoreSheet.querySelector(".lv-more-item")?.focus();
+});
+
+mobileMoreSheet?.addEventListener("click", (event) => {
+  if (event.target.closest("[data-more-close]")) { closeMobileMore(); return; }
+  const item = event.target.closest("[data-more-index]");
+  if (!item) return;
+  const target = mobileMoreItems[Number(item.dataset.moreIndex)];
+  closeMobileMore();
+  target?.click();
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") closeMobileMore();
+});
+
 // Günün taskları paneli: taska klik → panel bağlanır, task detalı açılır.
 const calDayDrawer = document.querySelector("#calDayDrawer");
 
@@ -9641,6 +9681,18 @@ taskDetailModal?.addEventListener("change", (event) => {
 });
 
 projectCards.addEventListener("click", (event) => {
+  const moreBtn = event.target.closest("[data-project-more]");
+  if (moreBtn) {
+    const card = moreBtn.closest("[data-project-card]");
+    const open = !card.classList.contains("show-actions");
+    projectCards.querySelectorAll(".show-actions").forEach((c) => {
+      c.classList.remove("show-actions");
+      c.querySelector("[data-project-more]")?.setAttribute("aria-expanded", "false");
+    });
+    card.classList.toggle("show-actions", open);
+    moreBtn.setAttribute("aria-expanded", String(open));
+    return;
+  }
   // Lovable kimi: kartın boş yerinə klik layihəni açır (IPMA <details> istisna).
   const button = event.target.closest("button")
     || (event.target.closest("details, a, input, label")

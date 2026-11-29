@@ -10680,3 +10680,186 @@ body:not(.dark-mode) #appShell .novo-sidebar .sidebar-user-role { color: var(--d
 #reportsView :is(.rep-analytics, .lv-rep-charts, .lv-rep-card, .lv-chart, .lv-chart-plot, .lv-bar-groups) { min-width: 0; }
 #reportsView .lv-rep-charts > * { min-width: 0; }
 @media (max-width: 640px) { .lv-bar-group { padding: 0 4px; gap: 2px; } .lv-bar { flex-basis: 20px; } .lv-chart-x span { font-size: 10px; } }
+
+/* ═══ TELEFON DİZAYNI (Lovable mobil tapşırığına əsasən) ═══
+   Masaüstü (≥1041px) dəyişmir. "Daha çox" düyməsi və ⋯ menyusu yalnız mobildə. */
+.lv-nav-more, .lv-more-btn, .lv-more-sheet { display: none; }
+
+@media (max-width: 1040px) {
+  /* Aşağı menyu: 5 əsas bölmə + Daha çox */
+  #appShell .novo-sidebar .sidebar-menu { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2px; overflow: visible; }
+  #appShell .novo-sidebar .sidebar-menu :is(.view-tab[data-view="gantt"], .view-tab[data-view="teams"], .view-tab[data-view="reports"], .lv-nav-admin) { display: none !important; }
+  #appShell .novo-sidebar .sidebar-menu :is(.view-tab, .lv-nav-more) { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 0; min-height: 52px; padding: 6px 2px; border: 0; border-radius: 12px; background: none; color: var(--d-muted-fg); font-size: 10px; font-weight: 500; }
+  #appShell .novo-sidebar .sidebar-menu :is(.view-tab, .lv-nav-more) > span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #appShell .novo-sidebar .sidebar-menu :is(.view-tab, .lv-nav-more) .menu-icon svg { width: 20px; height: 20px; }
+  #appShell .novo-sidebar .sidebar-menu .view-tab.active,
+  #appShell .novo-sidebar .sidebar-menu:has(.view-tab[data-view="gantt"].active, .view-tab[data-view="teams"].active, .view-tab[data-view="reports"].active) .lv-nav-more { background: color-mix(in oklab, var(--d-primary) 12%, transparent); color: var(--d-primary); }
+  #appShell .novo-sidebar .sidebar-menu :is(.view-tab, .lv-nav-more):focus-visible { outline: 2px solid var(--d-primary); outline-offset: -2px; }
+
+  .lv-more-sheet:not([hidden]) { display: block; position: fixed; inset: 0; z-index: 2100; }
+  .lv-more-backdrop { position: absolute; inset: 0; background: rgb(0 0 0 / 0.45); }
+  .lv-more-panel { position: absolute; right: 0; bottom: 0; left: 0; padding: 8px 16px calc(24px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--d-border); border-radius: 20px 20px 0 0; background: var(--d-card); color: var(--d-fg); animation: lvSheetUp 0.28s cubic-bezier(0.32, 0.72, 0, 1); }
+  .lv-more-panel h2 { margin: 4px 0 12px; font-size: 16px; font-weight: 700; }
+  .lv-more-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .lv-more-item { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 12px 14px; border: 1px solid var(--d-border); border-radius: 14px; background: var(--d-bg); color: var(--d-fg); font-size: 14px; font-weight: 500; text-align: left; }
+  .lv-more-item .menu-icon { color: var(--d-primary); }
+  .lv-more-item .menu-icon svg { width: 20px; height: 20px; }
+  .lv-more-item.active { border-color: var(--d-primary); background: color-mix(in oklab, var(--d-primary) 10%, transparent); }
+  .lv-sheet-handle { display: block; width: 40px; height: 4px; margin: 0 auto 8px; border-radius: 999px; background: var(--d-muted-fg); opacity: 0.35; }
+}
+@keyframes lvSheetUp { from { transform: translateY(100%); } to { transform: none; } }
+
+@media (max-width: 640px) {
+  #appShell .layout { padding-left: 12px; padding-right: 12px; }
+
+  /* Filtrlər: bir sətir, yana sürüşür */
+  #appShell .control-strip { padding: 0; margin-bottom: 12px; border: 0; background: none; box-shadow: none; }
+  #appShell .control-strip .tools { padding: 0; }
+  #appShell .control-strip .tools-main-row { display: flex; flex-wrap: nowrap; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+  #appShell .control-strip .tools-main-row::-webkit-scrollbar { display: none; }
+  #appShell .control-strip .tools-main-row > * { flex: none; }
+
+  /* Göstəricilər: kompakt, yana sürüşən sətir */
+  #appShell section.summary { display: flex; gap: 10px; margin-bottom: 16px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 2px 2px 6px; scrollbar-width: none; }
+  #appShell section.summary::-webkit-scrollbar { display: none; }
+  #appShell section.summary .summary-card { flex: 0 0 140px; min-height: 0; padding: 12px; scroll-snap-align: start; }
+  #appShell section.summary .summary-card > span { font-size: 20px; line-height: 1.2; white-space: nowrap; }
+  #appShell section.summary .summary-card p { margin: 2px 0 0; font-size: 12px; }
+
+  /* Task kartı: düymələr yalnız ikon, sahib + düymələr bir sətirdə */
+  .lv-task-foot { flex-wrap: nowrap; gap: 8px; margin-top: 12px; }
+  .lv-task-foot .lv-assignee { flex: 1 1 auto; }
+  .lv-task-foot .lv-assignee > :not(.lv-avatar) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lv-task-foot .lv-assignee .lv-muted-xs { display: none; }
+  :is(.lv-task-foot, .lv-kcard) .task-actions { display: flex; flex: none; flex-wrap: nowrap; gap: 4px; }
+  :is(.lv-task-foot, .lv-kcard) .task-actions .action-button,
+  .lv-kcard :is(.lv-kact, .action-button) { width: 34px; min-width: 34px; height: 34px; padding: 0; justify-content: center; gap: 0; font-size: 0; }
+  :is(.lv-task-foot, .lv-kcard) .task-actions .action-button svg,
+  .lv-kcard :is(.lv-kact, .action-button) svg { width: 16px; height: 16px; }
+  .lv-task .task-card-comment-preview { min-height: 0; padding: 8px 10px; }
+
+  /* Layihə kartı: əməliyyatlar ⋯ menyusunda */
+  .lv-project .lv-more-btn { display: grid; flex: none; place-items: center; width: 32px; height: 32px; border: 1px solid var(--d-border); border-radius: 10px; background: var(--d-card); color: var(--d-muted-fg); }
+  .lv-project .lv-more-btn svg { width: 16px; height: 16px; }
+  .lv-project .lv-project-top { gap: 6px; }
+  .lv-project .lv-project-top .lv-min { flex: 1 1 auto; }
+  .lv-project .lv-actions { display: none; }
+  .lv-project.show-actions .lv-actions { display: grid; grid-template-columns: 1fr; gap: 6px; margin-top: 4px; padding: 8px; border: 1px solid var(--d-border); border-radius: 12px; background: var(--d-bg); }
+  .lv-project.show-actions .lv-actions .lv-action { justify-content: flex-start; width: 100%; min-height: 40px; }
+
+  /* Kanban: sütunlar yana sürüşür, başlıq sabit */
+  #kanbanView #kanban.kanban { display: flex; gap: 12px; margin: 0 -12px; padding: 0 12px 8px; overflow-x: auto; scroll-snap-type: x mandatory; align-items: flex-start; }
+  #kanbanView .lv-kcol { flex: 0 0 85vw; max-width: 85vw; max-height: calc(100dvh - 230px); overflow-y: auto; scroll-snap-align: start; }
+  #kanbanView .lv-kcol-head { position: sticky; top: 0; z-index: 1; background: inherit; }
+
+  /* Təqvim: ay şəbəkəsi əvəzinə günlər siyahısı; günə toxunanda panel açılır */
+  #calendarBoard.calendar-grid { display: flex; flex-direction: column; gap: 8px; }
+  #calendarBoard .calendar-weekday, #calendarBoard .calendar-day.blank { display: none; }
+  #calendarBoard .calendar-day { display: grid; grid-template-columns: 52px minmax(0, 1fr); align-items: start; gap: 12px; min-height: 0; height: auto; padding: 10px; border-radius: 14px; text-align: left; }
+  #calendarBoard .calendar-day .cal-dayhead { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; border-radius: 10px; background: var(--d-muted); }
+  #calendarBoard .calendar-day .cal-dayhead::before { content: attr(data-wd); font-size: 10px; color: var(--d-muted-fg); }
+  #calendarBoard .calendar-day .cal-daynum { font-size: 18px; font-weight: 700; }
+  #calendarBoard .calendar-day.today .cal-dayhead { background: var(--d-primary); color: var(--d-primary-fg, #fff); }
+  #calendarBoard .calendar-day.today .cal-dayhead::before { color: inherit; }
+  #calendarBoard .calendar-day .cal-chips { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  #calendarBoard .calendar-day .cal-chip { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+  #calendarBoard .calendar-day:not(:has(.cal-chip)) { opacity: 0.6; }
+
+  /* Dashboard */
+  .d27-header { padding: 16px; gap: 12px; }
+  .d27-header h1 { font-size: 20px; }
+  .d27-summary-text { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .d27-header-tools { width: 100%; }
+  .d27-header-tools .d27-toggle { display: flex; width: 100%; }
+  .d27-header-tools .d27-toggle > * { flex: 1; }
+  .d27-header-tools .d27-search { display: none; }
+  .d27-kpis { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 2px 2px 6px; scrollbar-width: none; }
+  .d27-kpis::-webkit-scrollbar { display: none; }
+  .d27-kpis > * { flex: 0 0 150px; min-width: 140px; scroll-snap-align: start; }
+  .d27-kpi { padding: 12px; min-height: 0; }
+  .d27-kpi-value { font-size: 22px; }
+  .d27-bento { display: flex; flex-direction: column; gap: 16px; }
+  .d27-bento > * { min-width: 0; }
+  .d27-panel { padding: 16px; }
+  .d27-panel:has(.d27-feed) { order: 9; }
+  .d27-feed > li:nth-child(n+6) { display: none; }
+  .d27-chart { height: 180px; }
+  .d27-trend-tools { width: 100%; }
+  .d27-trend-tools .d27-toggle { display: flex; width: 100%; }
+  .d27-trend-tools .d27-toggle > * { flex: 1; }
+
+  /* Diqqət tələb edir: başlıq + bir sətir meta; sağda avatar + ikon düymələr */
+  .d27-att li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+  .d27-att-main { min-width: 0; }
+  .d27-att-icon { display: none; }
+  .d27-att-meta { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .d27-att-meta > span { display: inline; }
+  .d27-att-actions { display: flex; align-items: center; gap: 4px; padding-left: 0; }
+  .d27-att-owner { width: auto; }
+  .d27-att-owner > span:last-child { display: none; }
+  .d27-att-actions .d27-btn-outline, .d27-att-actions .d27-btn-ghost { width: 32px; min-width: 32px; height: 32px; padding: 0; justify-content: center; font-size: 0; }
+  .d27-att-actions .d27-btn-outline::before { content: "↗"; font-size: 14px; }
+  .d27-att-actions .d27-btn-ghost svg { width: 16px; height: 16px; margin: 0; }
+
+  /* Portfel sağlamlığı: cədvəl → kartlar */
+  .d27-table-wrap { overflow: visible; }
+  .d27-table, .d27-table tbody { display: block; width: 100%; }
+  .d27-table thead { display: none; }
+  .d27-table tbody { display: grid; gap: 10px; }
+  .d27-table tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 12px; border: 1px solid var(--d-border); border-radius: 12px; }
+  .d27-table td { display: block; padding: 0; border: 0; min-width: 0; }
+  .d27-table td:nth-child(1), .d27-table td:nth-child(2) { grid-column: 1 / -1; }
+  .d27-table td[data-label]::before { content: attr(data-label); display: block; margin-bottom: 2px; font-size: 10px; color: var(--d-muted-fg); }
+
+  /* Aşağıdan açılan panellər: task detalı, günün taskları, irəliləyiş */
+  #taskDetailModal .task-detail-panel { top: auto; left: 0; width: 100vw; height: 90dvh; border-left: 0; border-top: 1px solid var(--d-border); border-radius: 20px 20px 0 0; }
+  #taskDetailModal.open .task-detail-panel { animation-name: lvSheetUp; }
+  .lv-drawer-panel { top: auto; left: 0; width: 100vw; height: 90dvh; border-left: 0; border-top: 1px solid var(--d-border); border-radius: 20px 20px 0 0; overflow: hidden; }
+  .lv-drawer.open .lv-drawer-panel { animation-name: lvSheetUp; }
+  #progressModal { align-items: flex-end; padding: 0; }
+  #progressModal .lv-progress-dialog { width: 100vw; margin: 0; padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); border-radius: 20px 20px 0 0; }
+}
+@media (max-width: 640px) and (prefers-reduced-motion: reduce) {
+  #taskDetailModal.open .task-detail-panel, .lv-drawer.open .lv-drawer-panel, .lv-more-panel { animation: none; }
+}
+@media (max-width: 640px) {
+  #appShell .workspace, #appShell .workspace > * { min-width: 0; max-width: 100%; }
+  body:is([data-view="dashboard"], [data-view="teams"]) #appShell :is(section.summary, .control-strip) { display: none; }
+  .lv-kcard .kb-btn { width: 34px; min-width: 34px; height: 34px; padding: 0; justify-content: center; gap: 0; font-size: 0; }
+  .lv-kcard .kb-btn svg { width: 16px; height: 16px; margin: 0; }
+}
+@media (max-width: 640px) {
+  .d27-att-main, .d27-att-text { min-width: 0; overflow: hidden; }
+  .d27-att-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+@media (max-width: 640px) { #dash27.d27 { grid-template-columns: minmax(0, 1fr); } #dash27.d27 > * { min-width: 0; } }
+@media (max-width: 640px) {
+  .d27-table { min-width: 0; }
+  .d27-panel-head { flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .d27-panel-title { flex: 1 1 100%; min-width: 0; }
+  .d27-panel-head > :not(.d27-panel-title) { margin-left: 38px; }
+}
+@media (max-width: 640px) {
+  #calendarView #calendarBoard .calendar-day { min-height: 0; }
+  #calendarView #calendarBoard .calendar-day:not(:has(.cal-chip)) { grid-template-columns: 1fr; padding: 6px 10px; }
+  #calendarView #calendarBoard .calendar-day:not(:has(.cal-chip)) .cal-dayhead { flex-direction: row; justify-content: flex-start; gap: 8px; width: 100%; padding: 0; background: none; }
+  #calendarView #calendarBoard .calendar-day:not(:has(.cal-chip)) .cal-daynum { font-size: 14px; }
+  #calendarView #calendarBoard .calendar-day:not(:has(.cal-chip)) .cal-chips { display: none; }
+  .d27-table .prog .bar { height: 6px; }
+}
+@media (max-width: 640px) {
+  .lv-meta-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  body:has(#taskDetailModal.open, #mobileMoreSheet:not([hidden]), .lv-drawer.open, #progressModal.open) .pm-chat-fab { display: none !important; }
+}
+@media (max-width: 640px) {
+  #ganttView .gantt-grid { min-width: max(100%, calc(140px + (var(--gantt-day-width) * var(--days)))); }
+  #ganttView .gantt-row { grid-template-columns: 140px 1fr; }
+  #ganttView .gantt-task-name { position: sticky; left: 0; z-index: 2; background: var(--d-card); }
+  #calendarView .calendar-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  #calendarView .calendar-controls input { min-width: 0; width: 100%; }
+}
+@media (max-width: 640px) {
+  #ganttView .gantt-task-name { z-index: 6; box-shadow: 1px 0 0 var(--d-border); }
+  #ganttView .gantt-header > :first-child { position: sticky; left: 0; z-index: 7; background: var(--d-card); }
+}
+@media (max-width: 640px) { #ganttView #gantt :is(.gantt-project-row, .gantt-detail-row) .gantt-task-name { background: var(--d-card); } }

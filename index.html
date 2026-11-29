@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
-  <link rel="stylesheet" href="styles.css?v=202611290613-844d759">
+  <link rel="stylesheet" href="styles.css?v=202611290636-e8597d2">
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#136f63">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -271,7 +271,16 @@
         <button class="view-tab" data-view="teams" type="button"><span class="menu-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><span data-i18n="teams">Komandalar</span></button>
         <button class="view-tab" data-view="reports" type="button"><span class="menu-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg></span><span data-i18n="reports">Hesabat</span></button>
         <button class="lv-nav-admin" id="sidebarAdminLink" type="button" hidden><span class="menu-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg></span><span>Admin panel</span></button>
+        <button class="lv-nav-more" id="mobileMoreBtn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="mobileMoreSheet"><span class="menu-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></span><span>Daha çox</span></button>
       </nav>
+      <div class="lv-more-sheet" id="mobileMoreSheet" hidden>
+        <div class="lv-more-backdrop" data-more-close></div>
+        <div class="lv-more-panel" role="dialog" aria-modal="true" aria-labelledby="mobileMoreTitle">
+          <span class="lv-sheet-handle" aria-hidden="true"></span>
+          <h2 id="mobileMoreTitle">Daha çox</h2>
+          <div class="lv-more-grid"></div>
+        </div>
+      </div>
       <div class="sidebar-footer sidebar-user-card" id="sidebarUserCard">
         <span class="sidebar-user-avatar" id="sidebarUserAvatar" aria-hidden="true">—</span>
         <div class="sidebar-user-meta">
@@ -2062,10 +2071,10 @@
   <script src="supabase/supabase-config.js"></script>
   <!-- #4 bundle: 27 modul + script.js → tək fayl (scripts/build.mjs ilə yaradılır). -->
   <!-- Mənbələr modules/*.js + script.js-də redaktə olunur, sonra `npm run build`. -->
-  <script src="app.bundle.js?v=202611290613-844d759"></script>
+  <script src="app.bundle.js?v=202611290636-e8597d2"></script>
   <!-- vanilla Motion (framer-motion sibling) — KPI count-up & spring mikro-interaksiyalar -->
   <script type="module">
-    import { animate } from "./modules/vendor/motion.js?v=202611290613-844d759";
+    import { animate } from "./modules/vendor/motion.js?v=202611290636-e8597d2";
     window.motionAnimate = animate;
   </script>
 </body>
