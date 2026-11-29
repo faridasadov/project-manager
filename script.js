@@ -5032,8 +5032,10 @@ async function syncSupabaseNotifications() {
 
 async function syncSupabaseNotificationsInner() {
   if (!supabaseSession?.access_token || !supabaseWorkspaceId) return;
+  // Deadline bildirişləri hər brauzerdə lokal hesablanır — serverə yazılmır
+  // (əks halda hər istifadəçi/brauzer eyni task üçün təkrar sətir yaradır).
   const pending = notifications
-    .filter((entry) => entry?.id && !supabaseNotificationSyncedIds.has(entry.id))
+    .filter((entry) => entry?.id && entry.type !== "deadline" && !supabaseNotificationSyncedIds.has(entry.id))
     .slice(0, 25);
   if (!pending.length) return;
   await supabaseRequest("/rest/v1/notifications", {
