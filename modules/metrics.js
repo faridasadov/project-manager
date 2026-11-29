@@ -75,9 +75,12 @@ function autoPlannedHours(task) {
 function autoActualHours(task) {
   if (!task?.start) return 0;
   const today = isoDate(new Date());
+  // Açıq task: bu günə qədər, AMMA son tarixdən o yana yox — əvvəl gecikmiş
+  // taskda fakt saat dayanmadan artırdı (648/144 kimi rəqəmlər).
+  const end = String(task.end || today).slice(0, 10);
   const finish = task.status === "Bitib"
     ? (String(task.completedAt || task.end || today).slice(0, 10))
-    : today;
+    : (today < end ? today : end);
   if (finish < String(task.start).slice(0, 10)) return 0; // hələ başlamayıb
   return workingHoursBetween(task.start, finish);
 }

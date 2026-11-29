@@ -31,50 +31,8 @@ function managedFileListMarkup(scopedFiles) {
 }
 
 // Dashboard: deadline xəbərdarlıqları. Deps: escapeHtml, getProject, shortDate, text.
-function deadlineAlertsMarkup(alerts) {
-  return alerts.length ? alerts.map(({ task, alert }) => `
-    <button class="compact-item ${alert.type}" type="button" data-open-task="${escapeHtml(task.id)}" title="${escapeHtml(task.name)}">
-      <strong>${escapeHtml(task.name)}</strong>
-      <div class="task-meta">
-        <span>${escapeHtml(getProject(task))}</span>
-        <span>${shortDate(task.end)}</span>
-        <span class="badge ${alert.type === "danger" ? "high" : ""}">${escapeHtml(alert.label)}</span>
-      </div>
-    </button>
-  `).join("") : `<div class="empty">${text("noDeadlineAlerts")}</div>`;
-}
-
 // Dashboard: portfolio sağlamlıq paneli. Deps: text (metrics saf ədədlərdir → escape lazım deyil).
-function portfolioHealthMarkup(metrics) {
-  return `
-    <div class="health-score">
-      <strong>${metrics.score}</strong>
-      <span>${text("healthScore")}</span>
-    </div>
-    <div class="health-meter"><span style="width:${metrics.score}%"></span></div>
-    <div class="health-grid">
-      <span><strong>${metrics.completion}%</strong>${text("completionRate")}</span>
-      <span><strong>${metrics.overdue}</strong>${text("overdueTasks")}</span>
-      <span><strong>${metrics.blocked}</strong>${text("blockedTasks")}</span>
-      <span><strong>${metrics.risks}</strong>${text("riskLoad")}</span>
-      <span><strong>${metrics.issues}</strong>${text("openIssueLoad")}</span>
-      <span><strong>${metrics.governanceScore}%</strong>${text("ipmaScore")}</span>
-    </div>
-  `;
-}
-
 // Dashboard: növbəti işlər siyahısı. Deps: escapeHtml, text.
-function nextActionsMarkup(actions) {
-  return actions.length ? actions.map((action) => `
-    <button class="compact-item action-item ${escapeHtml(action.type)}" type="button"
-      ${action.taskId ? `data-open-task="${escapeHtml(action.taskId)}"` : `data-action-filter="${escapeHtml(action.target)}"`}>
-      <strong>${escapeHtml(action.label)}</strong>
-      <span>${escapeHtml(action.title)}</span>
-      <small>${escapeHtml(action.meta || "")}</small>
-    </button>
-  `).join("") : `<div class="empty">${text("noActionNeeded")}</div>`;
-}
-
 // Manager paneli: tarix dəyişikliyi sorğuları. Deps: escapeHtml, text, formatDateTime.
 function dateRequestsMarkup(requests) {
   return requests.length ? requests.map(({ task, request }) => `
@@ -264,7 +222,7 @@ function renderTaskCardComments(task) {
   return `
     <button class="task-card-comment-preview" type="button" data-action="view" data-id="${escapeHtml(task.id)}" title="${text("comments")}">
       <span class="tccp-icon" aria-hidden="true">${lvIcon("message")}</span>
-      ${last.author ? `<span class="tccp-author">${escapeHtml(last.author)}:</span>` : ""}
+      ${last.author ? `<span class="tccp-author">${escapeHtml(userDisplayLabel(last.author))}:</span>` : ""}
       <span class="tccp-text">${escapeHtml(body)}</span>
       ${comments.length > 1 ? `<span class="tccp-more">+${comments.length - 1}</span>` : ""}
     </button>
@@ -329,10 +287,10 @@ function renderComments(task) {
   // aşağıda yazı qutusu: "Fayl seç", "Qeyd et" (@), "Göndər".
   const items = comments.length ? `<ul class="lv-comments">${comments.map((comment) => `
     <li class="comment-item">
-      ${lvAvatar(comment.author, 32)}
+      ${lvAvatar(userDisplayLabel(comment.author), 32)}
       <div class="lv-comment-card">
         <div class="lv-comment-head">
-          <strong>${escapeHtml(comment.author)}</strong>
+          <strong>${escapeHtml(userDisplayLabel(comment.author))}</strong>
           <time datetime="${escapeHtml(comment.createdAt || "")}">${escapeHtml(formatDateTime(comment.createdAt))}</time>
           <span class="lv-comment-tools">${renderCommentDeleteButton(task, comment)}</span>
         </div>
@@ -916,7 +874,11 @@ function taskCardMarkup(task) {
       <div class="lv-badges">
         ${lvStatusBadge(task.status)}
         ${blocked ? `<span class="lv-badge lv-warning"><i></i>${text("blocked")}</span>` : ""}
-        <span class="lv-stage" title="${text("stageProcessTitle")}">${stageNo}/${PROJECT_STAGES.length} · ${escapeHtml(stageLabel(task.stage || "order"))}</span>
+        ${task.stageOpen === false && stageNo > 1
+          ? `<span class="lv-stage" title="${text("stageProcessTitle")}">✓ ${stageNo - 1}/${PROJECT_STAGES.length} · ${escapeHtml(stageLabel(PROJECT_STAGES[stageNo - 2]))}</span>`
+          : `<span class="lv-stage" title="${text("stageProcessTitle")}">${stageNo}/${PROJECT_STAGES.length} · ${escapeHtml(stageLabel(task.stage || "order"))}</span>`}
+        ${task.status === "Plan" && progress > 0 ? `<span class="lv-badge lv-warning" title="İcra prosesi var — status Plan-dan Davam edir-ə keçməlidir"><i></i>İcra var, status Plan</span>` : ""}
+        ${task.status === "Davam edir" && progress >= 100 ? `<span class="lv-badge lv-warning" title="İcra 100% — status Bitib olmalıdır"><i></i>100%, bitirilməyib</span>` : ""}
         <span class="lv-muted-xs">${shortDate(task.start)} – ${shortDate(task.end)}</span>
       </div>
       ${renderTaskRelations(task)}
@@ -1128,81 +1090,3 @@ function resourceTrashListMarkup(scopedTrash) {
 // ── Dashboard alt-siyahı markup-ları (renderDashboard-dan). Deps: statusClass (utils.js),
 //    statusLabel (labels.js), daysUntil (utils.js), escapeHtml, getProject/resourceLabel
 //    (lookups.js), text. ──────────────────────────────────────────────────────────────
-function statusBarsMarkup(statuses, shownTasks, total, counts) {
-  return statuses.map((status) => {
-    const count = shownTasks.filter((task) => task.status === status).length;
-    const width = Math.round((count / total) * 100);
-    return `
-      <div class="status-line">
-        <div class="status-line-head">
-          <span class="status-dot ${statusClass(status)}"></span>
-          <span class="status-name">${statusLabel(status)}</span>
-          <strong class="status-count">${count}</strong>
-          <span class="status-pct">${width}%</span>
-        </div>
-        <div class="meter thick-meter"><span class="${statusClass(status)}" style="width:${width}%"></span></div>
-      </div>
-    `;
-  }).join("") + `
-    <div class="register-badges">
-      <span class="reg-badge reg-risk">Risk: ${counts.risks}</span>
-      <span class="reg-badge reg-issue">Issue: ${counts.issues}</span>
-      <span class="reg-badge reg-milestone">Milestone: ${counts.milestones}</span>
-    </div>
-  `;
-}
-
-function upcomingListMarkup(upcoming) {
-  return upcoming.length ? upcoming.map((task) => {
-    const days = daysUntil(task.end);
-    const urgency = days < 0 ? "danger" : days <= 3 ? "warning" : "";
-    const daysLabel = days < 0 ? `${Math.abs(days)} gün gecikdi` : days === 0 ? "Bu gün" : `${days} gün qaldı`;
-    return `
-    <button class="compact-item ${urgency}" type="button" data-open-task="${escapeHtml(task.id)}" title="${escapeHtml(task.name)}">
-      <strong>${escapeHtml(task.name)}</strong>
-      <div class="task-meta">
-        <span>${escapeHtml(getProject(task))}</span>
-        <span class="badge ${statusClass(task.status)}">${statusLabel(task.status)}</span>
-        <span style="color:${urgency === 'danger' ? 'var(--red)' : urgency === 'warning' ? 'var(--amber)' : 'var(--muted)'}">${daysLabel}</span>
-      </div>
-    </button>
-  `;}).join("") : `<div class="empty">${text("noUpcoming")}</div>`;
-}
-
-function workloadListMarkup(rows) {
-  const statusMeta = {
-    ahead: { color: "var(--green)", label: text("wlAhead") },
-    ontrack: { color: "var(--amber)", label: text("wlOnTrack") },
-    behind: { color: "var(--red)", label: text("wlBehind") }
-  };
-  return rows.length ? rows.map((row) => {
-    const st = statusMeta[row.status] || statusMeta.ontrack;
-    const sign = row.delta > 0 ? "+" : "";
-    const overBudget = row.spend > 100;
-    return `
-    <button class="compact-item workload-item status-${row.status}" type="button" data-owner="${escapeHtml(row.owner)}" title="Tasklara bax: ${escapeHtml(resourceLabel(row.owner))}">
-      <div class="workload-row">
-        <strong>${escapeHtml(resourceLabel(row.owner))}</strong>
-        <span class="workload-status" style="color:${st.color}">
-          <span class="wl-dot" style="background:${st.color}"></span>${st.label}
-          <span class="wl-delta">${sign}${row.delta}</span>
-        </span>
-      </div>
-      <div class="workload-meters">
-        <div class="wl-meter">
-          <div class="wl-meter-head"><span>${text("wlSpend")}</span><span class="wl-meter-val${overBudget ? " over" : ""}">${row.spend}%</span></div>
-          <div class="progress-mini"><span style="width:${Math.min(100, row.spend)}%; background:${overBudget ? "var(--red)" : "#c0872a"}"></span></div>
-        </div>
-        <div class="wl-meter">
-          <div class="wl-meter-head"><span>${text("wlDone")}</span><span class="wl-meter-val">${row.done}%</span></div>
-          <div class="progress-mini"><span style="width:${Math.min(100, row.done)}%; background:#158a70"></span></div>
-        </div>
-      </div>
-      <div class="task-meta">
-        <span>${row.count} ${text("tasks")}</span>
-        <span>${text("plannedHours")}: ${row.planned} / ${row.actual}</span>
-      </div>
-    </button>
-  `;
-  }).join("") : `<div class="empty">${text("empty")}</div>`;
-}

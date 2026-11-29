@@ -100,7 +100,10 @@ function dash27Initials(name) {
 }
 
 function dash27PersonName(value) {
-  return resourceLabel(value) || userDisplayLabel(value) || String(value || "");
+  // İstifadəçi adı (farid) → tam ad (Farid Asadov); resurs dəyəri → etiket.
+  const v = String(value || "");
+  if (v && !v.includes(":")) return userDisplayLabel(v) || v;
+  return resourceLabel(v) || userDisplayLabel(v) || v;
 }
 
 // ── Hesablama ────────────────────────────────────────────────────────────────
@@ -205,14 +208,20 @@ function dash27WeeklyLoad(tasks) {
     const start = dash27Day(t.start);
     const end = dash27Day(t.end);
     if (!who || !start || !end) return;
-    const from = start > monday ? start : monday;
-    const to = end < friday ? end : friday;
+    // Gecikmiş açıq task da bu həftə işlənir: qalan işi (1 − icra%) bu həftənin
+    // iş günlərinə yayılır. Əvvəl son tarixi keçmiş tasklar sayılmırdı → boş kart.
+    const overdue = end < monday;
+    const from = overdue ? monday : (start > monday ? start : monday);
+    const to = overdue ? friday : (end < friday ? end : friday);
     if (from > to) return;
     const weekDays = workingDaysBetween(from, to);
     const totalDays = workingDaysBetween(start, end) || 1;
-    const hours = Number(t.plannedHours)
-      ? (Number(t.plannedHours) * weekDays) / totalDays
-      : weekDays * dailyWorkHours();
+    const remaining = Math.max(0, 1 - (Number(t.progress) || 0) / 100);
+    const hours = overdue
+      ? weekDays * dailyWorkHours() * remaining
+      : Number(t.plannedHours)
+        ? (Number(t.plannedHours) * weekDays) / totalDays
+        : weekDays * dailyWorkHours();
     rows.set(who, (rows.get(who) || 0) + hours);
   });
   return [...rows.entries()]
@@ -408,6 +417,7 @@ function dash27KpiCard(k, i) {
   const up = delta > 0;
   const good = delta === 0 ? null : up === k.upIsGood;
   const tinted = k.tint && k.value > 0;
+  const noHistory = Boolean(k.noHistory);
   const tone = tinted ? k.tint : "primary";
   const note = DASH27_PERIOD_PREV[dash27State.period];
   const label = delta === 0 ? "Dəyişməyib" : up ? `${Math.abs(delta)}% artıb` : `${Math.abs(delta)}% azalıb`;
@@ -416,8 +426,10 @@ function dash27KpiCard(k, i) {
     <div class="d27-kpi-value"><strong class="${k.value < 1000 ? "kpi-num" : ""}">${dash27FmtNum(k.value)}</strong>
       ${k.suffix ? `<span class="suffix">${k.suffix}</span>` : ""}${k.extra ? `<span class="extra">${k.extra}</span>` : ""}</div>
     <div class="d27-kpi-foot">
-      <span class="d27-delta ${good === null ? "flat" : good ? "good" : "bad"}" aria-label="${label}, ${note}">
-        ${delta === 0 ? "" : dash27Icon(up ? "arrowUp" : "arrowDown")}${Math.abs(delta)}%</span>
+      ${noHistory
+        ? `<span class="d27-delta flat" title="Bu göstəricinin tarixçəsi saxlanmır">—</span>`
+        : `<span class="d27-delta ${good === null ? "flat" : good ? "good" : "bad"}" aria-label="${label}, ${note}">
+        ${delta === 0 ? "" : dash27Icon(up ? "arrowUp" : "arrowDown")}${Math.abs(delta)}%</span>`}
       ${dash27Sparkline(k.spark, tone)}
     </div>
   </div></li>`;
@@ -432,10 +444,10 @@ function dash27KpiMarkup(stats) {
     { label: "Aktiv", value: s.now.active, prev: s.prev.active, spark: s.spark.active, upIsGood: true },
     { label: "Tamamlandı", value: s.now.done, prev: s.prev.done, spark: s.spark.done, extra: `${donePct}%`, upIsGood: true },
     { label: "Gecikmiş", value: s.overdue.length, prev: s.prev.overdue, spark: s.spark.overdue, upIsGood: false, tint: "destructive" },
-    { label: "Bloklanmış", value: s.blocked.length, prev: s.blocked.length, spark: flat(s.blocked.length), upIsGood: false, tint: "warning" },
-    { label: "Plan/Fakt saat", value: Math.round(s.factHours), prev: Math.round(s.factHours), spark: flat(s.factHours),
-      suffix: `/ ${dash27FmtNum(s.planHours)} s`, upIsGood: true },
-    { label: "IPMA balı", value: s.ipma, prev: s.ipma, spark: flat(s.ipma), suffix: "/ 100", upIsGood: true }
+    { label: "Bloklanmış", value: s.blocked.length, prev: s.blocked.length, spark: flat(s.blocked.length), upIsGood: false, tint: "warning", noHistory: true },
+    { label: "Plan / Fakt saat", value: Math.round(s.planHours), prev: Math.round(s.planHours), spark: flat(s.planHours),
+      suffix: `/ ${dash27FmtNum(s.factHours)} s`, upIsGood: true, noHistory: true },
+    { label: "IPMA balı", value: s.ipma, prev: s.ipma, spark: flat(s.ipma), suffix: "/ 100", upIsGood: true, noHistory: true }
   ];
   return `<ul class="d27-kpis" aria-label="Əsas göstəricilər">${kpis.map(dash27KpiCard).join("")}</ul>`;
 }

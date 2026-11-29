@@ -10646,3 +10646,8 @@ body:not(.dark-mode) #appShell .novo-sidebar .sidebar-user-role { color: var(--d
 .d27-trend-hits { position: absolute; top: 0; right: 0; bottom: 24px; left: 0; }
 .d27-chart .lv-line-hit { z-index: 2; }
 .d27-trend-hits { bottom: 0; }
+.lv-top-search { cursor: text; }
+.lv-top-search input { flex: 1; min-width: 0; height: 100%; min-height: 0; padding: 0; border: 0; background: transparent; color: var(--d-fg); font: inherit; font-size: 14px; outline: 0; box-shadow: none; }
+.lv-top-search:focus-within { border-color: var(--d-primary); box-shadow: 0 0 0 3px color-mix(in oklab, var(--d-primary) 18%, transparent); }
+.lv-top-search { display: flex; width: 100%; max-width: 384px; }
+@media (max-width: 767px) { #appShell header.top-shell .header-actions { flex: 1; min-width: 0; } .lv-top-search { flex: 1; width: auto; } }

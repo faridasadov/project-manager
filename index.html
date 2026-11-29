@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
-  <link rel="stylesheet" href="styles.css?v=202611281754-4d33a25">
+  <link rel="stylesheet" href="styles.css?v=202611290604-f4f1f78">
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#136f63">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -287,10 +287,10 @@
         <h1 data-i18n="appTitle">Plan, task və icra paneli</h1>
       </div>
       <div class="header-actions">
-        <button id="topSearch" type="button" class="lv-top-search" aria-label="Axtarış (Ctrl+K)">
+        <label class="lv-top-search" for="searchInput">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-          <span>Task, layihə, məsul şəxs axtar</span>
-        </button>
+          <input id="searchInput" type="search" placeholder="Task, layihə, məsul şəxs axtar…" data-i18n-placeholder="searchPlaceholder" aria-label="Axtarış">
+        </label>
         <span id="currentUserBadge" class="user-badge"></span>
         <select id="languageSelect" class="header-lang" aria-label="Dil seçimi">
           <option value="az">AZ</option>
@@ -1734,7 +1734,6 @@
 
             <!-- Tək sətir: axtarış + layihə + açılan filtr menyuları -->
             <div class="tools-row tools-main-row">
-              <input id="searchInput" type="search" placeholder="Task, layihə, məsul şəxs axtar…" data-i18n-placeholder="searchPlaceholder">
               <label class="filter-select-label">
                 <span class="filter-select-prefix" data-i18n="project">Layihə</span>
                 <select id="projectFilter">
@@ -2063,10 +2062,10 @@
   <script src="supabase/supabase-config.js"></script>
   <!-- #4 bundle: 27 modul + script.js → tək fayl (scripts/build.mjs ilə yaradılır). -->
   <!-- Mənbələr modules/*.js + script.js-də redaktə olunur, sonra `npm run build`. -->
-  <script src="app.bundle.js?v=202611281754-4d33a25"></script>
+  <script src="app.bundle.js?v=202611290604-f4f1f78"></script>
   <!-- vanilla Motion (framer-motion sibling) — KPI count-up & spring mikro-interaksiyalar -->
   <script type="module">
-    import { animate } from "./modules/vendor/motion.js?v=202611281754-4d33a25";
+    import { animate } from "./modules/vendor/motion.js?v=202611290604-f4f1f78";
     window.motionAnimate = animate;
   </script>
 </body>

@@ -2489,109 +2489,10 @@ function animateKpiCountUp(container) {
 }
 
 // Peşəkar SVG line-ikonlar (Feather üslubu) — emoji əvəzinə.
-function dashIcon(name) {
-  const s = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18">';
-  const paths = {
-    list: '<line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>',
-    activity: '<polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>',
-    check: '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>',
-    clock: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
-    block: '<circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/>',
-    timer: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M9 2h6"/>',
-    award: '<circle cx="12" cy="8" r="6"/><path d="M8.21 13.89 7 22l5-3 5 3-1.21-8.12"/>'
-  };
-  return `${s}${paths[name] || ""}</svg>`;
-}
-
 function renderDashboard() {
+  // Komanda mərkəzi (modules/dashboard-2027.js). Köhnə KPI sırası və insight-grid
+  // gizlidir; deadline təqvimi render()-də ayrıca renderCalendar() ilə çəkilir.
   renderDashboard2027();
-  const shownTasks = accessibleTasks();
-  const totalReal = shownTasks.length;
-  const total = Math.max(1, totalReal);
-  const activeTasks = shownTasks.filter((t) => t.status !== "Bitib");
-  const doneTasks = shownTasks.filter((t) => t.status === "Bitib");
-  const overdueItems = riskyTasks().filter((i) => i.alert.type === "danger");
-  const blockedItems = shownTasks.filter(isTaskBlocked);
-  const metrics = portfolioMetrics();
-  const planned = shownTasks.reduce((sum, t) => sum + plannedHoursForTask(t), 0);
-  const actual = shownTasks.reduce((sum, t) => sum + actualHoursForTask(t), 0);
-  const doneRatio = Math.round((doneTasks.length / total) * 100);
-
-  // ── KPI strip ──────────────────────────────────────────────────────────────
-  const dashKpi = document.querySelector("#dashKpi");
-  if (dashKpi) {
-    dashKpi.innerHTML = `
-      <div class="dash-kpi">
-        <span class="kpi-icon">${dashIcon("list")}</span>
-        <div class="kpi-body">
-          <strong class="kpi-num">${totalReal}</strong>
-          <span class="kpi-label">Cəmi task</span>
-        </div>
-      </div>
-      <div class="dash-kpi">
-        <span class="kpi-icon" style="color:var(--teal);background:color-mix(in srgb,var(--teal) 12%,var(--panel))">${dashIcon("activity")}</span>
-        <div class="kpi-body">
-          <strong class="kpi-num" style="color:var(--teal)">${activeTasks.length}</strong>
-          <span class="kpi-label">Aktiv task</span>
-          <div class="kpi-bar"><span style="width:${Math.round(activeTasks.length/total*100)}%;background:var(--teal)"></span></div>
-        </div>
-      </div>
-      <div class="dash-kpi">
-        <span class="kpi-icon" style="color:var(--green);background:color-mix(in srgb,var(--green) 12%,var(--panel))">${dashIcon("check")}</span>
-        <div class="kpi-body">
-          <strong class="kpi-num" style="color:var(--green)">${doneTasks.length}</strong>
-          <span class="kpi-label">Tamamlandı · ${doneRatio}%</span>
-          <div class="kpi-bar"><span style="width:${doneRatio}%;background:var(--green)"></span></div>
-        </div>
-      </div>
-      <div class="dash-kpi ${overdueItems.length ? 'kpi-alert' : ''}">
-        <span class="kpi-icon" style="color:${overdueItems.length ? 'var(--red)' : 'var(--muted)'};background:color-mix(in srgb,var(--red) 10%,var(--panel))">${dashIcon("clock")}</span>
-        <div class="kpi-body">
-          <strong class="kpi-num" style="color:${overdueItems.length ? 'var(--red)' : 'var(--muted)'}">${overdueItems.length}</strong>
-          <span class="kpi-label">Gecikmiş</span>
-        </div>
-      </div>
-      <div class="dash-kpi ${blockedItems.length ? 'kpi-warn' : ''}">
-        <span class="kpi-icon" style="color:${blockedItems.length ? 'var(--amber)' : 'var(--muted)'};background:color-mix(in srgb,var(--amber) 12%,var(--panel))">${dashIcon("block")}</span>
-        <div class="kpi-body">
-          <strong class="kpi-num" style="color:${blockedItems.length ? 'var(--amber)' : 'var(--muted)'}">${blockedItems.length}</strong>
-          <span class="kpi-label">Bloklanmış</span>
-        </div>
-      </div>
-      <div class="dash-kpi">
-        <span class="kpi-icon">${dashIcon("timer")}</span>
-        <div class="kpi-body">
-          <strong class="kpi-num">${planned}</strong>
-          <span class="kpi-label">Plan saat · ${actual} fakt</span>
-        </div>
-      </div>
-      <div class="dash-kpi">
-        <span class="kpi-icon" style="color:var(--teal);background:color-mix(in srgb,var(--teal) 12%,var(--panel))">${dashIcon("award")}</span>
-        <div class="kpi-body">
-          <strong class="kpi-num" style="color:var(--teal)">${metrics.governanceScore}%</strong>
-          <span class="kpi-label">IPMA balı</span>
-        </div>
-      </div>
-    `;
-    animateKpiCountUp(dashKpi);
-  }
-
-  // ── Status bars — richer ───────────────────────────────────────────────────
-  const counts = registerCounts();
-  // markup → modules/render-markup.js: statusBarsMarkup, upcomingListMarkup, workloadListMarkup
-  statusBars.innerHTML = statusBarsMarkup(statuses, shownTasks, total, counts);
-
-  const upcoming = shownTasks
-    .filter((task) => task.status !== "Bitib")
-    .sort((a, b) => parseDate(a.end) - parseDate(b.end))
-    .slice(0, 6);
-  upcomingList.innerHTML = upcomingListMarkup(upcoming);
-
-  workloadList.innerHTML = workloadListMarkup(workloadRows().slice(0, 6));
-
-  renderDeadlineAlerts();
-  renderPortfolioHealth();
-  renderNextActions();
 }
 
 function deadlineAlertType(task) {
@@ -2608,38 +2509,6 @@ function riskyTasks() {
     .map((task) => ({ task, alert: deadlineAlertType(task) }))
     .filter((item) => item.alert)
     .sort((a, b) => daysUntil(a.task.end) - daysUntil(b.task.end));
-}
-
-// markup → render-markup.js: deadlineAlertsMarkup, portfolioHealthMarkup
-function renderDeadlineAlerts() {
-  deadlineAlerts.innerHTML = deadlineAlertsMarkup(riskyTasks().slice(0, 6));
-}
-
-function renderPortfolioHealth() {
-  if (!portfolioHealth) return;
-  portfolioHealth.innerHTML = portfolioHealthMarkup(portfolioMetrics());
-}
-
-function nextActionItems() {
-  const taskActions = accessibleTasks()
-    .filter((task) => task.status !== "Bitib")
-    .flatMap((task) => {
-      const actions = [];
-      const days = daysUntil(task.end);
-      if (isTaskBlocked(task)) actions.push({ type: "blocked", priority: 1, label: text("actionBlocked"), title: task.name, meta: dependencyBlockedMessage(task), target: "blocked", taskId: task.id });
-      if (days < 0) actions.push({ type: "danger", priority: 2, label: text("actionOverdue"), title: task.name, meta: `${getProject(task)} · ${shortDate(task.end)}`, target: "overdue", taskId: task.id });
-      if (days >= 0 && days <= 3) actions.push({ type: "warning", priority: 3, label: text("actionDueSoon"), title: task.name, meta: `${getProject(task)} · ${shortDate(task.end)}`, target: "overdue", taskId: task.id });
-      return actions;
-    });
-  const registerActions = visibleRegisters()
-    .filter((item) => item.status !== "Resolved" && item.type === "risk" && item.impact === "High")
-    .map((item) => ({ type: "danger", priority: 0, label: text("actionHighRisk"), title: item.title, meta: `${item.project} · ${shortDate(item.dueDate)}`, target: "risk" }));
-  return [...registerActions, ...taskActions].sort((a, b) => a.priority - b.priority).slice(0, 7);
-}
-
-function renderNextActions() {
-  if (!nextActions) return;
-  nextActions.innerHTML = nextActionsMarkup(nextActionItems());
 }
 
 // markup → render-markup.js: auditLogMarkup, mailHistoryMarkup
@@ -4449,6 +4318,45 @@ function resetForm() {
   syncHourFieldsFromDates();
 }
 
+// (10) Mərhələlər tam keçilməyibsə bitirmədən əvvəl soruş.
+function confirmIncompleteStages(task) {
+  const idx = Math.max(0, PROJECT_STAGES.indexOf(task.stage || "order"));
+  const last = PROJECT_STAGES.length - 1;
+  const baseDone = idx === last && task.stageFinal ? PROJECT_STAGES.length : idx;
+  const openCustom = (task.checklist || []).filter((c) => !c.done).length;
+  if (baseDone === PROJECT_STAGES.length && !openCustom) return true;
+  const parts = [`əsas mərhələlər: ${baseDone}/${PROJECT_STAGES.length} bitib (cari: ${stageLabel(PROJECT_STAGES[idx])})`];
+  if (openCustom) parts.push(`${openCustom} əlavə mərhələ açıqdır`);
+  return confirm(`"${task.name}" mərhələlərdən tam keçməyib:\n• ${parts.join("\n• ")}\n\nYenə də "Bitib" kimi bağlansın?`);
+}
+
+// (13) Task layihənin tarix aralığından kənara çıxırsa: layihəni uzatmağı təklif et.
+function ensureTaskWithinProject(task) {
+  const project = appState.projects.find((p) => p.name === task.project);
+  if (!project || !task.start || !task.end) return true;
+  const before = project.start && task.start < project.start;
+  const after = project.end && task.end > project.end;
+  if (!before && !after) return true;
+  const msg = [
+    `Task tarixi "${project.name}" layihəsinin aralığından kənardır.`,
+    `Layihə: ${shortDate(project.start)} – ${shortDate(project.end)}`,
+    `Task: ${shortDate(task.start)} – ${shortDate(task.end)}`,
+    "",
+    "OK — layihənin tarixi taska uyğun uzadılsın",
+    "Ləğv — formaya qayıt, task tarixini düzəldin"
+  ].join("\n");
+  if (!confirm(msg)) return false;
+  if (!canManageProjects()) {
+    alert("Layihə tarixini dəyişmək icazəniz yoxdur. Task tarixini layihə aralığına salın.");
+    return false;
+  }
+  if (before) project.start = task.start;
+  if (after) project.end = task.end;
+  recordAudit("project.updated", "project", project.id || project.name, `tarix uzadıldı: ${project.start} – ${project.end}`);
+  saveResources();
+  return true;
+}
+
 function moveForward(task) {
   const currentIndex = statuses.indexOf(task.status);
   const nextStatus = statuses[Math.min(statuses.length - 1, Math.max(0, currentIndex) + 1)];
@@ -4570,6 +4478,7 @@ function handleTaskAction(action, id) {
       alert(dependencyBlockedMessage(task));
       return;
     }
+    if (!confirmIncompleteStages(task)) return;
     const now = new Date().toISOString();
     task.status = "Bitib";
     task.progress = 100;
@@ -6745,7 +6654,11 @@ form.addEventListener("submit", async (event) => {
 
   const existingTask = appState.tasks.find((item) => item.id === taskId.value);
   const progress = Math.min(100, Math.max(0, Number.parseInt(progressInput.value || "0", 10)));
+  // Mövcud taskın formda olmayan sahələri (stage, stageHistory, stageOpen/Final,
+  // completedAt/By, startedAt, approved*, completionRequested*) əvvəl İTİRDİ —
+  // forma taskı sıfırdan qururdu. İndi mövcud task əsas götürülür.
   const task = {
+    ...(existingTask || {}),
     id: taskId.value || createId(),
     name: taskName.value.trim(),
     project: projectInput.value.trim(),
@@ -6780,6 +6693,32 @@ form.addEventListener("submit", async (event) => {
     })()
   };
   if (!projectExists(task.project)) return;
+  // (12) Məsul şəxs məcburidir.
+  if (!task.owner) {
+    alert("Məsul şəxs seçilməyib. Task məsul şəxssiz yaradıla və ya saxlanıla bilməz.");
+    ownerInput?.focus();
+    return;
+  }
+  // (11) Status ↔ icra uyğunsuzluğu.
+  if (task.status === "Plan" && task.progress > 0) {
+    if (confirm(`İcra prosesi var (${task.progress}%), amma status "Plan"-dır.\n\nOK — status "Davam edir" olsun\nLəğv — formaya qayıt`)) {
+      task.status = "Davam edir";
+    } else return;
+  }
+  if (task.status === "Davam edir" && task.progress >= 100) {
+    if (!confirm(`İcra 100%-dir, amma status "Davam edir"-dir.\n\nOK — belə saxla\nLəğv — formaya qayıt (statusu "Bitib" edin)`)) return;
+  }
+  // (10) Mərhələlər tamamlanmadan bitirmə — təsdiq.
+  if (task.status === "Bitib" && existingTask?.status !== "Bitib" && !confirmIncompleteStages(task)) return;
+  // (13) Task tarixi layihə tarixindən kənardırsa — layihəni uzat və ya düzəlt.
+  if (!ensureTaskWithinProject(task)) return;
+  // Tamamlanma vaxtı: Bitib-ə keçəndə qeyd et, Bitib-dən çıxanda təmizlə.
+  if (task.status === "Bitib" && !task.completedAt) {
+    task.completedAt = new Date().toISOString();
+    task.completedBy = currentUser?.username || "";
+  } else if (task.status !== "Bitib" && existingTask?.status === "Bitib") {
+    task.completedAt = ""; task.completedBy = ""; task.approvedAt = ""; task.approvedBy = "";
+  }
   if (dependencyCreatesCycle(task.id, task.dependencyIds)) {
     alert("Asılılıq dövrü aşkarlandı: seçilmiş asılılıq dairəvi zəncir (məs. A→B→A) yaradır. Bu asılılığı silin.");
     return;
@@ -7318,7 +7257,6 @@ function handleDash27Click(event) {
 document.querySelector("#dash27Head")?.addEventListener("click", handleDash27Click);
 document.querySelector("#dash27")?.addEventListener("click", handleDash27Click);
 dash27CmdList?.addEventListener("click", handleDash27Click);
-document.querySelector("#topSearch")?.addEventListener("click", openDash27Command);
 document.querySelector("#topNewTask")?.addEventListener("click", () => openTaskComposerForProject(projectFilter.value !== "Hamısı" ? projectFilter.value : ""));
 dash27CmdInput?.addEventListener("input", renderDash27Command);
 dash27Cmd?.addEventListener("click", (event) => { if (event.target === dash27Cmd) dash27Cmd.close(); });
@@ -7663,7 +7601,13 @@ summaryCards.forEach((card) => {
   });
 });
 
-searchInput.addEventListener("input", () => { taskListPage = 1; render(); });
+// Tək axtarış (topbar): açıq görünüşü süzür; dashboard filtrə tabe olmadığı
+// üçün orada yazanda Tasklar görünüşünə keçir.
+searchInput.addEventListener("input", () => {
+  taskListPage = 1;
+  if (currentView === "dashboard" && searchInput.value.trim()) setView("list");
+  else render();
+});
 projectFilter.addEventListener("change", render);
 
 backToProjectsBtn?.addEventListener("click", () => {
