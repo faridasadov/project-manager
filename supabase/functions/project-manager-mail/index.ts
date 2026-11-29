@@ -456,8 +456,7 @@ async function runDeadlineWarnings(ws: { workspaceId: string; state: AppState; e
 
 "${project.name}" layihəsində son tarixinə ${DEADLINE_WARN_DAYS} gün və ya daha az qalan açıq tasklar:
 
-${lines.join("
-")}
+${lines.join("\n")}
 
 Project Manager`;
     for (const email of [...new Set(emails)]) {
