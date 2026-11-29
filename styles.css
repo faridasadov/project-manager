@@ -10651,3 +10651,32 @@ body:not(.dark-mode) #appShell .novo-sidebar .sidebar-user-role { color: var(--d
 .lv-top-search:focus-within { border-color: var(--d-primary); box-shadow: 0 0 0 3px color-mix(in oklab, var(--d-primary) 18%, transparent); }
 .lv-top-search { display: flex; width: 100%; max-width: 384px; }
 @media (max-width: 767px) { #appShell header.top-shell .header-actions { flex: 1; min-width: 0; } .lv-top-search { flex: 1; width: auto; } }
+
+/* ═══ MOBİL (≤1040px): Lovable sidebar → aşağı naviqasiya; topbar iki sətir ═══ */
+@media (max-width: 1040px) {
+  #appShell aside.novo-sidebar { position: fixed; top: auto; right: 0; bottom: 0; left: 0; z-index: 200; display: block; width: auto; height: auto; margin: 0; padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); border: 0; border-top: 1px solid var(--lv-sidebar-border); border-radius: 0; box-shadow: 0 -4px 16px -8px rgb(0 0 0 / 0.15); overflow: hidden; }
+  #appShell .novo-sidebar :is(.novo-brand, .sidebar-collapse-btn, .sidebar-user-card, .nav-indicator) { display: none !important; }
+  #appShell .novo-sidebar .sidebar-menu { display: flex; flex-direction: row; flex-wrap: nowrap; gap: 4px; padding: 0; overflow-x: auto; scrollbar-width: none; }
+  #appShell .novo-sidebar .sidebar-menu::-webkit-scrollbar { display: none; }
+  #appShell .novo-sidebar .sidebar-menu :is(.view-tab, .lv-nav-admin) { flex: none; flex-direction: column; justify-content: center; gap: 3px; width: auto; min-width: 68px; padding: 6px 10px; border-radius: 12px; font-size: 11px; text-align: center; }
+  #appShell .novo-sidebar .sidebar-menu :is(.view-tab, .lv-nav-admin) > span:last-child { overflow: visible; }
+  #appShell header.top-shell, #appShell .layout { margin-left: 0 !important; margin-right: 0; }
+  #appShell .layout { padding-bottom: 88px; }
+  #appShell header.top-shell { flex-wrap: wrap; gap: 8px 12px; padding: 10px 12px; }
+  #appShell header.top-shell > div:first-child { flex: 1 1 100%; min-width: 0; }
+  #appShell header.top-shell h1 { font-size: 18px; }
+  #appShell header.top-shell .header-actions { flex: 1 1 100%; gap: 6px; margin-left: 0; }
+  .lv-top-search { flex: 1 1 auto; width: auto; max-width: none; height: 36px; }
+  .pm-chat-fab { bottom: 92px !important; }
+  .pm-chat-panel { bottom: 152px !important; }
+}
+@media (max-width: 640px) {
+  #appShell header.top-shell :is(#languageSelect, #helpTourBtn, #openManagerPanel) { display: none !important; }
+  #appShell header.top-shell .lv-top-new { width: 36px; padding: 0; justify-content: center; }
+  #appShell header.top-shell .lv-top-new span { display: none; }
+  #appShell header.top-shell .lv-top-new svg { display: block; }
+}
+/* Hesabat qrafikləri dar ekranda daşmasın */
+#reportsView :is(.rep-analytics, .lv-rep-charts, .lv-rep-card, .lv-chart, .lv-chart-plot, .lv-bar-groups) { min-width: 0; }
+#reportsView .lv-rep-charts > * { min-width: 0; }
+@media (max-width: 640px) { .lv-bar-group { padding: 0 4px; gap: 2px; } .lv-bar { flex-basis: 20px; } .lv-chart-x span { font-size: 10px; } }
