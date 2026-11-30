@@ -5147,6 +5147,7 @@ async function supabaseLoadWorkspaceState(workspaceId) {
   // ssenarisini bloklamaq üçün yeganə etibarlı ölçü budur.
   supabaseRemoteTaskCount = Array.isArray(state?.tasks) ? state.tasks.length : 0;
   if (state?.tasks) importBackup(state);
+  rememberSyncedState();
   // Yalnız uğurlu oxumadan sonra yazmağa icazə veririk (sorğu atarsa flag qalxmır).
   supabaseStateLoaded = true;
   await supabaseMergeProfilesIntoUsers(workspaceId);
@@ -5330,6 +5331,7 @@ function supabaseRealtimeConnect(workspaceId) {
       // köhnə versiya nömrəsi ilə hər yazılışda konflikt verər.
       if (record.state_version != null) supabaseStateVersion = Number(record.state_version) || 0;
       importBackup(record.state_json);
+      rememberSyncedState();
       render();
       showToast(text("realtimeConnected") || "↺ Realtime sync");
     }
@@ -5730,6 +5732,18 @@ function supabaseSaveState() {
   return supabaseSaveQueue;
 }
 
+// Açılışda və realtime-dan sonra data dəyişmədən yenidən yazılırdı (yalnız
+// exportedAt fərqlənirdi) → versiya və tarixçə boşuna artırdı. Son serverlə
+// eyni olan vəziyyət yazılmır.
+var lastSyncedStateFingerprint = "";
+function stateFingerprint(payload) {
+  const { exportedAt, ...rest } = payload || {};
+  return JSON.stringify(rest);
+}
+function rememberSyncedState(payload = backupPayload()) {
+  lastSyncedStateFingerprint = stateFingerprint(payload);
+}
+
 async function supabaseSaveStateInner() {
   if (!canWriteWorkspaceData()) return;
   // Remote state hələ oxunmayıbsa yazma — boot state real datanı əzərdi.
@@ -5766,6 +5780,7 @@ async function supabaseSaveStateInner() {
     saved_by: currentUser?.id || null,
     updated_at: new Date().toISOString()
   };
+  if (stateFingerprint(payload) === lastSyncedStateFingerprint) return;
   // Offline oxunubsa versiya bilinmir — yazmadan əvvəl serverdən götürürük.
   if (supabaseStateVersion === "unknown") await supabaseRefreshStateVersion();
   // İlk yazılış (sətir yoxdur) → adi upsert.
@@ -5777,6 +5792,7 @@ async function supabaseSaveStateInner() {
     });
     await supabaseRefreshStateVersion();
     supabaseRemoteTaskCount = payload.tasks.length;
+    rememberSyncedState(payload);
     return;
   }
   // OPTİMİSTİK KİLİD: yalnız oxuduğumuz versiya hələ də serverdədirsə yazırıq.
@@ -5789,6 +5805,7 @@ async function supabaseSaveStateInner() {
   if (Array.isArray(updated) && updated.length) {
     supabaseStateVersion = Number(updated[0].state_version) || supabaseStateVersion + 1;
     supabaseRemoteTaskCount = payload.tasks.length;
+    rememberSyncedState(payload);
     return;
   }
   // Konflikt: heç bir sətir yenilənmədi.
@@ -5805,6 +5822,7 @@ async function supabaseSaveStateInner() {
     });
     await supabaseRefreshStateVersion();
     supabaseRemoteTaskCount = payload.tasks.length;
+    rememberSyncedState(payload);
     return;
   }
   await supabaseLoadWorkspaceState(supabaseWorkspaceId);
