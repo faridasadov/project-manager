@@ -1,0 +1,6 @@
+[Unit]
+Description=Project Manager health check (Telegram alerts)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/bash /opt/pm/monitor/monitor.sh
