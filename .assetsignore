@@ -28,3 +28,4 @@ package-lock.json
 wrangler.toml
 .gitignore
 .assetsignore
+backend/

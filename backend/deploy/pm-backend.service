@@ -1,0 +1,24 @@
+[Unit]
+Description=Project Manager backend (API, auth, files, realtime, mail)
+After=network-online.target postgresql.service
+Wants=network-online.target
+Requires=postgresql.service
+
+[Service]
+Type=simple
+User=pm
+Group=pm
+WorkingDirectory=/opt/pm/backend
+EnvironmentFile=/etc/pm/backend.env
+ExecStart=/usr/bin/node src/server.js
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/pm/files
+MemoryMax=600M
+
+[Install]
+WantedBy=multi-user.target

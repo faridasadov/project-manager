@@ -1,0 +1,19 @@
+{
+  "name": "pm-backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Self-hosted backend for Project Manager (PostgreSQL, auth, files, realtime, mail).",
+  "type": "module",
+  "main": "src/server.js",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test test/"
+  },
+  "dependencies": {
+    "bcryptjs": "2.4.3",
+    "nodemailer": "6.9.16",
+    "pg": "8.13.1",
+    "ws": "8.18.0"
+  }
+}
