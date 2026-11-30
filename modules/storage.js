@@ -44,9 +44,9 @@ function loadNotifications() {
   return loadJson(notificationsKey, () => []);
 }
 
-function loadSupabaseSession() {
+function loadServerSession() {
   try {
-    const value = JSON.parse(localStorage.getItem(supabaseSessionKey) || "null");
+    const value = JSON.parse(localStorage.getItem(serverSessionKey) || "null");
     return value && value.access_token ? value : null;
   } catch {
     return null;

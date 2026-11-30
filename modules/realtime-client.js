@@ -16,11 +16,11 @@
   }
 
   async function currentToken() {
-    if (typeof ensureFreshSupabaseToken === "function" && typeof isSupabaseTokenExpired === "function"
-      && supabaseSession && isSupabaseTokenExpired(supabaseSession)) {
-      await ensureFreshSupabaseToken();
+    if (typeof ensureFreshServerToken === "function" && typeof isServerTokenExpired === "function"
+      && serverSession && isServerTokenExpired(serverSession)) {
+      await ensureFreshServerToken();
     }
-    return supabaseSession?.access_token || "";
+    return serverSession?.access_token || "";
   }
 
   function sendSubscriptions() {

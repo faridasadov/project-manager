@@ -2,19 +2,19 @@
 // Classic script (no ES module). Loaded before script.js, shares global scope.
 // Mutate the shared localAuditLogs / notifications arrays IN PLACE (unshift) —
 // never reassign — so cross-file mutation of script.js globals stays correct.
-// Call createId (ids.js), tenant helpers, Supabase sync + DOM refs (script.js)
+// Call createId (ids.js), tenant helpers, server sync + DOM refs (script.js)
 // at runtime.
 
 // ── Persistence ──────────────────────────────────────────────────────────────
 function saveLocalAuditLogs() {
   localStorage.setItem(localAuditKey, JSON.stringify(localAuditLogs.slice(0, 200)));
-  syncSupabaseAuditLogs().catch((error) => console.warn("Supabase audit sync failed", error));
+  syncServerAuditLogs().catch((error) => console.warn("server audit sync failed", error));
 }
 
 function saveNotifications() {
   localStorage.setItem(notificationsKey, JSON.stringify(notifications.slice(0, 200)));
   renderNotificationBadge();
-  syncSupabaseNotifications().catch((error) => console.warn("Supabase notification sync failed", error));
+  syncServerNotifications().catch((error) => console.warn("server notification sync failed", error));
 }
 
 // ── Audit ────────────────────────────────────────────────────────────────────

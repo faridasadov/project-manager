@@ -14,13 +14,13 @@ const settingsKey = "project-manager-settings-v1";
 const registersKey = "project-manager-registers-v1";
 const localAuditKey = "project-manager-local-audit-v1";
 const notificationsKey = "project-manager-notifications-v1";
-const supabaseSessionKey = "project-manager-supabase-session-v1";
-const supabaseWorkspaceKey = "project-manager-supabase-workspace-v1";
-// Supabase-ə artıq göndərilmiş local log/bildiriş id-ləri. Yaddaşda saxlanmalıdır:
+const serverSessionKey = "project-manager-server-session-v1";
+const serverWorkspaceKey = "project-manager-server-workspace-v1";
+// server-ə artıq göndərilmiş local log/bildiriş id-ləri. Yaddaşda saxlanmalıdır:
 // əvvəllər yalnız RAM-da idi → hər səhifə yenilənişində eyni loglar təkrar
 // göndərilirdi (bazada eyni sətir onlarla dəfə görünürdü).
-const supabaseAuditSyncedKey = "project-manager-audit-synced-v1";
-const supabaseNotificationSyncedKey = "project-manager-notify-synced-v1";
+const serverAuditSyncedKey = "project-manager-audit-synced-v1";
+const serverNotificationSyncedKey = "project-manager-notify-synced-v1";
 const backupVersion = 1;
 const defaultWorkflowStatuses = ["Plan", "Davam edir", "Bitib"];
 const protectedWorkflowStatuses = new Set(defaultWorkflowStatuses);
@@ -380,9 +380,9 @@ let calendarRange = (() => {
 let backendSyncReady = false;
 let backendSaveTimer = 0;
 let authToken = localStorage.getItem(authTokenKey) || "";
-let supabaseSession = loadSupabaseSession();
-let supabaseWorkspaceId = localStorage.getItem(supabaseWorkspaceKey) || "";
-// Cari workspace kvota limiti (0 = limitsiz/local rejim). supabaseLoginWorkspace təyin edir.
+let serverSession = loadServerSession();
+let serverWorkspaceId = localStorage.getItem(serverWorkspaceKey) || "";
+// Cari workspace kvota limiti (0 = limitsiz/local rejim). serverLoginWorkspace təyin edir.
 let workspaceMaxUsers = 0;
 let workspacePlan = "standard";
 // RLS `profiles.role`-a və workspace təsdiqinə baxır, appRole-a YOX. Klient
@@ -391,13 +391,13 @@ let workspacePlan = "standard";
 let workspaceDbRole = "";        // profiles.role (admin / manager / user / super_admin)
 let workspaceApproved = false;   // workspaces.approval_status === "active"
 let workspaceMemberActive = false; // profiles.status === "active" (yazma icazəsi)
-let supabaseSaveTimer = null;
+let serverSaveTimer = null;
 // Remote app_state ən azı bir dəfə oxunana qədər HEÇ NƏ yazmırıq — əks halda
 // boot-dakı yerli/demo state real datanı əzir.
-let supabaseStateLoaded = false;
-let supabaseRemoteTaskCount = 0;
-let supabaseStateVersion = null;
-let supabaseSettingsSaveTimer = null;
+let serverStateLoaded = false;
+let serverRemoteTaskCount = 0;
+let serverStateVersion = null;
+let serverSettingsSaveTimer = null;
 function loadSyncedIdSet(key) {
   try {
     const raw = JSON.parse(localStorage.getItem(key) || "[]");
@@ -410,8 +410,8 @@ function persistSyncedIdSet(key, set) {
   // Yalnız son 500 id saxlanılır — localStorage-i şişirtməmək üçün kifayətdir.
   try { localStorage.setItem(key, JSON.stringify([...set].slice(-500))); } catch { /* kvota */ }
 }
-let supabaseAuditSyncedIds = loadSyncedIdSet(supabaseAuditSyncedKey);
-let supabaseNotificationSyncedIds = loadSyncedIdSet(supabaseNotificationSyncedKey);
+let serverAuditSyncedIds = loadSyncedIdSet(serverAuditSyncedKey);
+let serverNotificationSyncedIds = loadSyncedIdSet(serverNotificationSyncedKey);
 let auditLogs = [];
 let mailHistory = [];
 let localAuditLogs = loadLocalAuditLogs();
@@ -423,11 +423,11 @@ let ganttManuallyCollapsed = false;
 let activeAdminSection = null;
 let activeAdminSectionPlaceholder = null;
 // DİQQƏT: enforceClinicOnlyState() appState.projects-i YALNIZ Klinika layihəsinə
-// (companyId "company-default") endirir. Supabase tenant-ında (məs. company-studentstay)
+// (companyId "company-default") endirir. server tenant-ında (məs. company-studentstay)
 // bu layihə scope-dan kənarda qalır → backupPayload() bütün taskları süzüb ATIR və
-// növbəti save app_state-i BOŞ yazır (data itkisi). Ona görə Supabase sessiyası varsa
+// növbəti save app_state-i BOŞ yazır (data itkisi). Ona görə server sessiyası varsa
 // boot-da bu demo enforce-u işlətmirik — real state remote-dan yüklənəcək.
-if (!supabaseSession?.access_token && !supabaseWorkspaceId) {
+if (!serverSession?.access_token && !serverWorkspaceId) {
   enforceClinicOnlyState();
 }
 if (currentUser) ensureTenantSeedData();
@@ -719,9 +719,9 @@ function alertRecipientsFromIds(ids, excludeUserId) {
 function sendChangeAlert(recipients, subject, body) {
   const list = [...new Set(recipients)].filter(Boolean);
   if (!list.length) return;
-  callSupabaseFunction(supabaseConfig().mailFunction, {
+  callServerFunction(serverConfig().mailFunction, {
     type: "change-alert",
-    workspaceId: supabaseWorkspaceId || "",
+    workspaceId: serverWorkspaceId || "",
     recipients: list.join(","),
     subject,
     text: body
@@ -1296,11 +1296,11 @@ function loadSettings() {
 function saveAppSettings() {
   const key = currentUser ? `${settingsKey}-${currentUser.id}` : settingsKey;
   localStorage.setItem(key, JSON.stringify(appSettings));
-  scheduleSupabaseSettingsSave();
+  scheduleServerSettingsSave();
 }
 
 function loadSession() {
-  if (isSupabasePrimaryMode() && !loadSupabaseSession()?.access_token) {
+  if (isServerPrimaryMode() && !loadServerSession()?.access_token) {
     localStorage.removeItem(sessionKey);
     return null;
   }
@@ -1415,7 +1415,7 @@ function readFileAsAttachment(file) {
 
 function readSelectedAttachments(input) {
   if (!input?.files?.length) return Promise.resolve([]);
-  if (canUseSupabaseStorage()) return Promise.all([...input.files].map(uploadSupabaseAttachment));
+  if (canUseServerStorage()) return Promise.all([...input.files].map(uploadServerAttachment));
   return Promise.all([...input.files].map(readFileAsAttachment));
 }
 
@@ -1563,7 +1563,7 @@ function openAdminPanel() {
   if (companyInput) companyInput.value = currentCompanyName();
   fetchAuditLogs();
   fetchMailHistory();
-  if (teamSupabaseActive()) loadPendingMembers();
+  if (teamServerActive()) loadPendingMembers();
 }
 
 function currentCompanyName() {
@@ -1580,8 +1580,8 @@ async function saveCompanyName() {
   const btn = document.querySelector("#saveCompanyNameBtn");
   if (btn) btn.disabled = true;
   try {
-    if (canUseSupabase() && supabaseWorkspaceId) {
-      await supabaseRequest(`/rest/v1/workspaces?id=eq.${encodeURIComponent(supabaseWorkspaceId)}`, {
+    if (canUseServer() && serverWorkspaceId) {
+      await serverRequest(`/rest/v1/workspaces?id=eq.${encodeURIComponent(serverWorkspaceId)}`, {
         method: "PATCH",
         body: JSON.stringify({ name: newName })
       });
@@ -1984,13 +1984,13 @@ function syncAuthView() {
   // ki, dəyişiklik edib "yadda saxlandı" sanıb sonra itirməsin (server yazmır).
   document.body.classList.toggle(
     "write-locked",
-    Boolean(currentUser) && !isAdmin() && !isSuperAdmin() && Boolean(supabaseWorkspaceId)
+    Boolean(currentUser) && !isAdmin() && !isSuperAdmin() && Boolean(serverWorkspaceId)
   );
   // İş sahəsi hələ təsdiqlənməyibsə (approval_status !== "active") yazılar səssizcə
   // dayanır — istifadəçi səbəbini bilməlidir. Banner yalnız real bloklama halında.
   document.body.classList.toggle(
     "workspace-pending",
-    Boolean(currentUser) && !isSuperAdmin() && Boolean(supabaseWorkspaceId) && !workspaceApproved
+    Boolean(currentUser) && !isSuperAdmin() && Boolean(serverWorkspaceId) && !workspaceApproved
   );
   currentUserBadge.textContent = currentUser ? `${currentUser.username} (${roleLabel(currentUser.role)})` : "";
   // Sol-aşağı istifadəçi kartı (əvvəlki "Komanda yüklənməsi / 40h" footer-i əvəz
@@ -2310,7 +2310,7 @@ function renderResourceControls() {
   renderDateRequests();
   renderCustomerList();
   renderManagedFileList();
-  renderTeamSupabasePanels();
+  renderTeamServerPanels();
 }
 
 function pendingDateRequests() {
@@ -2789,7 +2789,7 @@ function deleteTaskComment(taskId, commentId) {
   if (!task || !commentId || !canDeleteTaskComment(task)) return false;
   task.comments = (task.comments || []).filter((comment) => comment.id !== commentId);
   saveTasks();
-  flushSupabaseSave().catch((error) => console.warn("Supabase save failed", error));
+  flushServerSave().catch((error) => console.warn("server save failed", error));
   return true;
 }
 
@@ -2950,7 +2950,7 @@ function checkTaskReminders() {
     task.reminderSent = true;
     changed = true;
   });
-  if (changed) { saveTasks(); scheduleSupabaseSave?.(); }
+  if (changed) { saveTasks(); scheduleServerSave?.(); }
 }
 setInterval(checkTaskReminders, 60000);
 
@@ -2986,7 +2986,7 @@ taskDetailBody?.addEventListener("click", (event) => {
     task.watchers.push(currentUser.id);
   }
   saveTasks();
-  scheduleSupabaseSave?.();
+  scheduleServerSave?.();
   openTaskDetail(task.id);
 });
 
@@ -3029,7 +3029,7 @@ taskDetailBody?.addEventListener("click", (event) => {
     task.checklist = task.checklist.filter((c) => c.id !== del.dataset.checklistDel);
   }
   saveTasks();
-  scheduleSupabaseSave?.();
+  scheduleServerSave?.();
   openTaskDetail(taskId);
   render();
 });
@@ -3064,7 +3064,7 @@ taskDetailBody?.addEventListener("submit", (event) => {
     });
     recordAudit("task.stage", "task", task.id, `${stageLabel(task.stage)} — başladı`);
     saveTasks();
-    scheduleSupabaseSave?.();
+    scheduleServerSave?.();
     openTaskDetail(taskId);
     render();
     return;
@@ -3072,7 +3072,7 @@ taskDetailBody?.addEventListener("submit", (event) => {
   task.checklist = Array.isArray(task.checklist) ? task.checklist : [];
   task.checklist.push({ id: createId(), text: value, done: false });
   saveTasks();
-  scheduleSupabaseSave?.();
+  scheduleServerSave?.();
   openTaskDetail(taskId);
   render();
 });
@@ -3705,7 +3705,7 @@ function changeTaskStage(taskId, dir, noteText) {
       note: String(note || "").trim()
     });
     saveTasks();
-    if (typeof scheduleSupabaseSave === "function") scheduleSupabaseSave();
+    if (typeof scheduleServerSave === "function") scheduleServerSave();
     recordAudit("task.stage", "task", task.id, `${stageLabel(task.stage)} — ${task.stageFinal ? "bitdi" : "geri alındı"}`);
     openTaskDetail(task.id);
     render();
@@ -3727,7 +3727,7 @@ function changeTaskStage(taskId, dir, noteText) {
     note: String(note || "").trim()
   });
   saveTasks();
-  if (typeof scheduleSupabaseSave === "function") scheduleSupabaseSave();
+  if (typeof scheduleServerSave === "function") scheduleServerSave();
   recordAudit("task.stage", "task", task.id, `${stageLabel(task.stage)}${note ? " — " + note : ""}`);
   showToast(`${text("stageChanged")}: ${stageLabel(task.stage)}`);
   openTaskDetail(task.id);
@@ -3771,7 +3771,7 @@ taskDetailBody?.addEventListener("submit", (event) => {
   });
   task.actualHours = actualHoursForTask(task);
   saveTasks();
-  scheduleSupabaseSave?.();
+  scheduleServerSave?.();
   recordAudit("task.time", "task", task.id, `${hours} s`);
   openTaskDetail(task.id);
   render();
@@ -3800,7 +3800,7 @@ taskDetailBody?.addEventListener("submit", (event) => {
   item.doneBy = item.done ? (currentUser?.profile?.fullName || currentUser?.username || "") : "";
   item.note = item.done ? note : "";
   saveTasks();
-  scheduleSupabaseSave?.();
+  scheduleServerSave?.();
   recordAudit("task.checklist", "task", task.id, `${item.text} — ${item.done ? "bitdi" : "geri alındı"}${note ? " — " + note : ""}`);
   openTaskDetail(task.id);
   render();
@@ -3856,18 +3856,18 @@ function showToast(message, timeout = 3200) {
   } catch (error) { console.warn("toast error:", error?.message); }
 }
 
-// ── Təsdiq növbəsi (Supabase pending workspaces) ─────────────────────────────
+// ── Təsdiq növbəsi (server pending workspaces) ─────────────────────────────
 let platformPendingCache = [];
 
 async function refreshPlatformApprovalQueue() {
-  if (!isSuperAdmin() || !canUseSupabase()) { platformPendingCache = []; return; }
+  if (!isSuperAdmin() || !canUseServer()) { platformPendingCache = []; return; }
   try {
-    const ws = await supabaseRequest("/rest/v1/workspaces?approval_status=eq.pending&select=id,name,company_key,owner_id,requested_at,email_verified&order=requested_at.asc");
+    const ws = await serverRequest("/rest/v1/workspaces?approval_status=eq.pending&select=id,name,company_key,owner_id,requested_at,email_verified&order=requested_at.asc");
     const list = Array.isArray(ws) ? ws : [];
     let owners = [];
     if (list.length) {
       const ids = list.map((w) => w.id).join(",");
-      const profs = await supabaseRequest(`/rest/v1/profiles?workspace_id=in.(${ids})&select=workspace_id,email,username,full_name,role`);
+      const profs = await serverRequest(`/rest/v1/profiles?workspace_id=in.(${ids})&select=workspace_id,email,username,full_name,role`);
       owners = Array.isArray(profs) ? profs : [];
     }
     platformPendingCache = list.map((w) => {
@@ -3881,19 +3881,19 @@ async function refreshPlatformApprovalQueue() {
   }
 }
 
-// Super-admin üçün BÜTÜN tenant-ları Supabase workspaces cədvəlindən çək —
-// lokal companyRegistry Supabase super-admin-də boş olur, ona görə mənbə buradır.
+// Super-admin üçün BÜTÜN tenant-ları server workspaces cədvəlindən çək —
+// lokal companyRegistry server super-admin-də boş olur, ona görə mənbə buradır.
 let _platformCompaniesLoaded = false;
 
 async function refreshPlatformCompanies() {
-  if (!isSuperAdmin() || !canUseSupabase()) return;
+  if (!isSuperAdmin() || !canUseServer()) return;
   _platformCompaniesLoaded = true;
   try {
-    const ws = await supabaseRequest("/rest/v1/workspaces?deleted_at=is.null&select=id,company_key,name,status,approval_status,email_verified,plan,max_users,created_at,requested_at&order=created_at");
+    const ws = await serverRequest("/rest/v1/workspaces?deleted_at=is.null&select=id,company_key,name,status,approval_status,email_verified,plan,max_users,created_at,requested_at&order=created_at");
     const list = Array.isArray(ws) ? ws : [];
     let profs = [];
     try {
-      const p = await supabaseRequest("/rest/v1/profiles?select=workspace_id,role,email");
+      const p = await serverRequest("/rest/v1/profiles?select=workspace_id,role,email");
       profs = Array.isArray(p) ? p : [];
     } catch (e) { /* profil sayı olmasa da şirkətlər göstərilsin */ }
     companyRegistry = list.map((w) => {
@@ -3927,7 +3927,7 @@ async function refreshPlatformCompanies() {
 
 function renderPlatformApprovalQueue() {
   if (!platformApprovalQueue) return;
-  const online = canUseSupabase();
+  const online = canUseServer();
   const rows = platformPendingCache;
   platformApprovalQueue.innerHTML = `
     <div class="platform-section-head">
@@ -3935,7 +3935,7 @@ function renderPlatformApprovalQueue() {
       <button type="button" id="refreshApprovalQueue">Yenilə</button>
     </div>
     ${!online
-      ? `<div class="empty">Online rejim aktiv deyil — təsdiq növbəsi yalnız Supabase ilə işləyir.</div>`
+      ? `<div class="empty">Online rejim aktiv deyil — təsdiq növbəsi yalnız server ilə işləyir.</div>`
       : rows.length
         ? `<div class="platform-table approval-table">${rows.map((w) => `
             <div class="approval-row">
@@ -3958,8 +3958,8 @@ function renderPlatformConsole() {
     platformConsole.classList.remove("active");
     return;
   }
-  // İlk dəfə: bütün tenant-ları Supabase-dən yüklə (sonra re-render olunacaq).
-  if (canUseSupabase() && !_platformCompaniesLoaded) {
+  // İlk dəfə: bütün tenant-ları server-dən yüklə (sonra re-render olunacaq).
+  if (canUseServer() && !_platformCompaniesLoaded) {
     refreshPlatformCompanies();
   }
   const registry = companyRegistry.length ? companyRegistry : companyRegistryFromLocalState();
@@ -3981,7 +3981,7 @@ function renderPlatformConsole() {
     ["Layihə", projectsTotal],
     ["Son status", formatDateTime(lastStatusChange) || "-"]
   ].map(([label, value]) => `<article class="${typeof value === "string" && value.length > 8 ? "compact-stat" : ""}"><span>${value}</span><p>${label}</p></article>`).join("");
-  // Təsdiq növbəsi: əvvəlcə cache-dən render et, sonra Supabase-dən təzələ.
+  // Təsdiq növbəsi: əvvəlcə cache-dən render et, sonra server-dən təzələ.
   renderPlatformApprovalQueue();
   refreshPlatformApprovalQueue().then(renderPlatformApprovalQueue);
   const ops = platformOpsSummary(registry);
@@ -4607,7 +4607,7 @@ function backupPayload() {
 }
 
 function canUseBackend() {
-  if (isSupabasePrimaryMode()) return false;
+  if (isServerPrimaryMode()) return false;
   const host = window.location?.hostname || "";
   return typeof fetch === "function"
     && window.location?.protocol !== "file:"
@@ -4624,8 +4624,8 @@ function backendUrl(path) {
 let _sseSource = null;
 let _sseReconnectTimer = null;
 
-function supabaseConfig() {
-  const cfg = window.PROJECT_MANAGER_SUPABASE || {};
+function serverConfig() {
+  const cfg = window.PROJECT_MANAGER_SERVER || {};
   if (!cfg.url || !cfg.anonKey || String(cfg.anonKey).includes("YOUR_PUBLIC_ANON_KEY")) return null;
   return {
     url: String(cfg.url).replace(/\/+$/, ""),
@@ -4637,24 +4637,24 @@ function supabaseConfig() {
   };
 }
 
-function canUseSupabase() {
-  return Boolean(supabaseConfig()) && typeof fetch === "function";
+function canUseServer() {
+  return Boolean(serverConfig()) && typeof fetch === "function";
 }
 
-function isSupabasePrimaryMode() {
-  const cfg = supabaseConfig();
+function isServerPrimaryMode() {
+  const cfg = serverConfig();
   return Boolean(cfg && cfg.primaryBackend !== false && typeof fetch === "function");
 }
 
-// loadSupabaseSession → modules/storage.js
+// loadServerSession → modules/storage.js
 
-function saveSupabaseSession(session) {
-  supabaseSession = session || null;
-  if (supabaseSession) localStorage.setItem(supabaseSessionKey, JSON.stringify(supabaseSession));
-  else localStorage.removeItem(supabaseSessionKey);
+function saveServerSession(session) {
+  serverSession = session || null;
+  if (serverSession) localStorage.setItem(serverSessionKey, JSON.stringify(serverSession));
+  else localStorage.removeItem(serverSessionKey);
 }
 
-function supabaseUserFromAccessToken(accessToken) {
+function serverUserFromAccessToken(accessToken) {
   try {
     const body = String(accessToken || "").split(".")[1];
     if (!body) return null;
@@ -4664,18 +4664,18 @@ function supabaseUserFromAccessToken(accessToken) {
   }
 }
 
-async function supabaseRequest(path, options = {}) {
-  const cfg = supabaseConfig();
-  if (!cfg) throw new Error("Supabase config yoxdur");
+async function serverRequest(path, options = {}) {
+  const cfg = serverConfig();
+  if (!cfg) throw new Error("server config yoxdur");
   // Tab saatlarla açıq qalanda access token (1 saat) bitir və yazılar səssizcə
   // 401 ilə rədd olunurdu → refresh-dən sonra data "itirdi". İndi sessiya ilə
   // gedən hər sorğudan əvvəl token yoxlanılır, 401-də yenilənib bir dəfə təkrarlanır.
-  const usesSession = options.auth !== false && !options.token && Boolean(supabaseSession?.access_token);
-  if (usesSession && isSupabaseTokenExpired(supabaseSession)) await ensureFreshSupabaseToken();
+  const usesSession = options.auth !== false && !options.token && Boolean(serverSession?.access_token);
+  if (usesSession && isServerTokenExpired(serverSession)) await ensureFreshServerToken();
   const headers = {
     apikey: cfg.anonKey,
     ...(options.skipJsonContentType ? {} : { "content-type": "application/json" }),
-    ...(options.auth === false ? {} : { authorization: `Bearer ${options.token || supabaseSession?.access_token || cfg.anonKey}` }),
+    ...(options.auth === false ? {} : { authorization: `Bearer ${options.token || serverSession?.access_token || cfg.anonKey}` }),
     ...(options.headers || {})
   };
   let response;
@@ -4684,7 +4684,7 @@ async function supabaseRequest(path, options = {}) {
   } catch (networkErr) {
     // Offline — return cached local state for read-only GET requests
     if (!options.method || options.method === "GET") {
-      console.warn("Offline — supabaseRequest falling back to local state:", path);
+      console.warn("Offline — serverRequest falling back to local state:", path);
       // __offline: versiya nömrəsi bilinmir — save zamanı serverdən təzələnməlidir,
       // yoxsa köhnə/uydurma versiya ilə yazıb serverdəkini əzərik.
       if (path.includes("/app_state")) return [{ state_json: backupPayload(), __offline: true }];
@@ -4693,24 +4693,24 @@ async function supabaseRequest(path, options = {}) {
     throw new Error("Offline: " + networkErr.message);
   }
   if (response.status === 401 && usesSession && !options._authRetried) {
-    if (await ensureFreshSupabaseToken(true)) return supabaseRequest(path, { ...options, _authRetried: true });
+    if (await ensureFreshServerToken(true)) return serverRequest(path, { ...options, _authRetried: true });
   }
   const textBody = await response.text();
   const payload = textBody ? JSON.parse(textBody) : null;
   if (!response.ok) {
-    const message = payload?.msg || payload?.message || payload?.error_description || payload?.error || `Supabase xətası (${response.status})`;
+    const message = payload?.msg || payload?.message || payload?.error_description || payload?.error || `server xətası (${response.status})`;
     throw new Error(message);
   }
   return payload;
 }
 
-function canUseSupabaseStorage() {
-  return Boolean(supabaseConfig()?.storageBucket && supabaseSession?.access_token && supabaseWorkspaceId && typeof fetch === "function");
+function canUseServerStorage() {
+  return Boolean(serverConfig()?.storageBucket && serverSession?.access_token && serverWorkspaceId && typeof fetch === "function");
 }
 
-async function createSupabaseSignedUrl(path, expiresIn = 604800) {
-  const cfg = supabaseConfig();
-  const payload = await supabaseRequest(`/storage/v1/object/sign/${encodeURIComponent(cfg.storageBucket)}/${path}`, {
+async function createServerSignedUrl(path, expiresIn = 604800) {
+  const cfg = serverConfig();
+  const payload = await serverRequest(`/storage/v1/object/sign/${encodeURIComponent(cfg.storageBucket)}/${path}`, {
     method: "POST",
     body: JSON.stringify({ expiresIn })
   });
@@ -4726,10 +4726,10 @@ async function createSupabaseSignedUrl(path, expiresIn = 604800) {
 // qısa ömürlü link yaradıb faylı yükləyirik. Data dəyişmir.
 document.addEventListener("click", async (event) => {
   const chip = event.target.closest?.("a.attachment-chip[data-storage-path]");
-  if (!chip || !chip.dataset.storagePath || !canUseSupabaseStorage()) return;
+  if (!chip || !chip.dataset.storagePath || !canUseServerStorage()) return;
   event.preventDefault();
   try {
-    const url = await createSupabaseSignedUrl(chip.dataset.storagePath, 300);
+    const url = await createServerSignedUrl(chip.dataset.storagePath, 300);
     if (!url) throw new Error("signed URL boşdur");
     const link = document.createElement("a");
     link.href = `${url}&download=${encodeURIComponent(chip.getAttribute("download") || "")}`;
@@ -4755,37 +4755,37 @@ function safeUploadContentType(file) {
   return file.type;
 }
 
-async function uploadSupabaseAttachment(file) {
+async function uploadServerAttachment(file) {
   const maxFileSize = 10 * 1024 * 1024;
   if (file.size > maxFileSize) throw new Error(text("fileTooLarge"));
-  const cfg = supabaseConfig();
+  const cfg = serverConfig();
   const id = createId();
-  const path = `${supabaseWorkspaceId}/${id}-${safeStorageName(file.name)}`;
+  const path = `${serverWorkspaceId}/${id}-${safeStorageName(file.name)}`;
   const response = await fetch(`${cfg.url}/storage/v1/object/${encodeURIComponent(cfg.storageBucket)}/${path}`, {
     method: "POST",
     headers: {
       apikey: cfg.anonKey,
-      authorization: `Bearer ${supabaseSession.access_token}`,
+      authorization: `Bearer ${serverSession.access_token}`,
       "content-type": safeUploadContentType(file),
       "x-upsert": "true"
     },
     body: file
   });
   if (!response.ok) {
-    let message = "Supabase Storage upload failed";
+    let message = "server Storage upload failed";
     try {
       const payload = await response.json();
       message = payload?.message || payload?.error || message;
     } catch {}
     throw new Error(message);
   }
-  const signedUrl = await createSupabaseSignedUrl(path);
+  const signedUrl = await createServerSignedUrl(path);
   return {
     id,
     name: file.name,
     type: file.type || "application/octet-stream",
     size: file.size,
-    storageProvider: "supabase",
+    storageProvider: "server",
     storageBucket: cfg.storageBucket,
     storagePath: path,
     dataUrl: signedUrl,
@@ -4793,40 +4793,40 @@ async function uploadSupabaseAttachment(file) {
   };
 }
 
-async function deleteSupabaseObject(path) {
-  const cfg = supabaseConfig();
-  if (!cfg || !path || !supabaseSession?.access_token) return;
+async function deleteServerObject(path) {
+  const cfg = serverConfig();
+  if (!cfg || !path || !serverSession?.access_token) return;
   await fetch(`${cfg.url}/storage/v1/object/${encodeURIComponent(cfg.storageBucket)}/${path}`, {
     method: "DELETE",
     headers: {
       apikey: cfg.anonKey,
-      authorization: `Bearer ${supabaseSession.access_token}`
+      authorization: `Bearer ${serverSession.access_token}`
     }
   });
 }
 
-async function callSupabaseFunction(name, payload) {
-  const cfg = supabaseConfig();
-  if (!cfg || !supabaseSession?.access_token) return { skipped: true, reason: "Supabase session yoxdur" };
+async function callServerFunction(name, payload) {
+  const cfg = serverConfig();
+  if (!cfg || !serverSession?.access_token) return { skipped: true, reason: "server session yoxdur" };
   const response = await fetch(`${cfg.url}/functions/v1/${name}`, {
     method: "POST",
     headers: {
       apikey: cfg.anonKey,
-      authorization: `Bearer ${supabaseSession.access_token}`,
+      authorization: `Bearer ${serverSession.access_token}`,
       "content-type": "application/json"
     },
     body: JSON.stringify(payload)
   });
   const textBody = await response.text();
   const body = textBody ? JSON.parse(textBody) : {};
-  if (!response.ok) throw new Error(body?.error || body?.message || `Supabase function xətası (${response.status})`);
+  if (!response.ok) throw new Error(body?.error || body?.message || `server function xətası (${response.status})`);
   return body;
 }
 
-async function supabaseSignUp(email, password, metadata) {
-  const cfg = supabaseConfig();
+async function serverSignUp(email, password, metadata) {
+  const cfg = serverConfig();
   const redirect = encodeURIComponent(cfg?.redirectTo || (window.location.origin + window.location.pathname.replace(/[^/]*$/, "")));
-  return supabaseRequest(`/auth/v1/signup?redirect_to=${redirect}`, {
+  return serverRequest(`/auth/v1/signup?redirect_to=${redirect}`, {
     method: "POST",
     auth: false,
     body: JSON.stringify({
@@ -4837,23 +4837,23 @@ async function supabaseSignUp(email, password, metadata) {
   });
 }
 
-async function supabasePasswordLogin(email, password) {
-  const payload = await supabaseRequest("/auth/v1/token?grant_type=password", {
+async function serverPasswordLogin(email, password) {
+  const payload = await serverRequest("/auth/v1/token?grant_type=password", {
     method: "POST",
     auth: false,
     body: JSON.stringify({ email, password })
   });
-  if (!payload?.access_token) throw new Error("Supabase sessiyası alınmadı");
-  saveSupabaseSession(payload);
+  if (!payload?.access_token) throw new Error("server sessiyası alınmadı");
+  saveServerSession(payload);
   return payload;
 }
 
 // Email VƏ YA istifadəçi adı ilə giriş. Email deyilsə, login-by-username edge
 // function username-i (service-role) email-ə çevirib token qaytarır.
-async function supabaseResolveLogin(login, password) {
-  if (String(login).includes("@")) return supabasePasswordLogin(login, password);
-  const cfg = supabaseConfig();
-  if (!cfg) throw new Error("Supabase config yoxdur");
+async function serverResolveLogin(login, password) {
+  if (String(login).includes("@")) return serverPasswordLogin(login, password);
+  const cfg = serverConfig();
+  if (!cfg) throw new Error("server config yoxdur");
   const res = await fetch(`${cfg.url}/functions/v1/login-by-username`, {
     method: "POST",
     headers: { apikey: cfg.anonKey, "content-type": "application/json" },
@@ -4861,12 +4861,12 @@ async function supabaseResolveLogin(login, password) {
   });
   const body = await res.json().catch(() => ({}));
   if (!res.ok || !body?.access_token) throw new Error(body?.error || "İstifadəçi adı və ya parol yanlışdır");
-  saveSupabaseSession(body);
+  saveServerSession(body);
   return body;
 }
 
-async function supabaseCreateWorkspaceProfile({ userId, companyName, companyId, subdomain, username, fullName, email }) {
-  const workspaceRows = await supabaseRequest("/rest/v1/workspaces", {
+async function serverCreateWorkspaceProfile({ userId, companyName, companyId, subdomain, username, fullName, email }) {
+  const workspaceRows = await serverRequest("/rest/v1/workspaces", {
     method: "POST",
     headers: { Prefer: "return=representation" },
     body: JSON.stringify({
@@ -4880,7 +4880,7 @@ async function supabaseCreateWorkspaceProfile({ userId, companyName, companyId, 
   });
   const workspace = Array.isArray(workspaceRows) ? workspaceRows[0] : workspaceRows;
   if (!workspace?.id) throw new Error("Workspace yaradılmadı");
-  await supabaseRequest("/rest/v1/profiles", {
+  await serverRequest("/rest/v1/profiles", {
     method: "POST",
     body: JSON.stringify({
       id: userId,
@@ -4893,12 +4893,12 @@ async function supabaseCreateWorkspaceProfile({ userId, companyName, companyId, 
       status: "active"
     })
   });
-  supabaseWorkspaceId = workspace.id;
-  localStorage.setItem(supabaseWorkspaceKey, supabaseWorkspaceId);
+  serverWorkspaceId = workspace.id;
+  localStorage.setItem(serverWorkspaceKey, serverWorkspaceId);
   return workspace;
 }
 
-function applySupabaseWorkspaceSession({ userId, email, username, fullName, companyName, companyId, workspaceId, role = "admin" }) {
+function applyServerWorkspaceSession({ userId, email, username, fullName, companyName, companyId, workspaceId, role = "admin" }) {
   const normalized = normalizeUser({
     id: userId,
     username,
@@ -4941,8 +4941,8 @@ function applySupabaseWorkspaceSession({ userId, email, username, fullName, comp
     ];
     appSettings.companyRegistry = companyRegistry;
   }
-  supabaseWorkspaceId = workspaceId;
-  localStorage.setItem(supabaseWorkspaceKey, workspaceId);
+  serverWorkspaceId = workspaceId;
+  localStorage.setItem(serverWorkspaceKey, workspaceId);
   currentUser = normalized;
   localStorage.setItem(sessionKey, normalized.id);
   saveUsers();
@@ -4950,9 +4950,9 @@ function applySupabaseWorkspaceSession({ userId, email, username, fullName, comp
   return normalized;
 }
 
-async function supabaseLoadSettings(workspaceId = supabaseWorkspaceId) {
-  if (!workspaceId || !supabaseSession?.access_token) return null;
-  const rows = await supabaseRequest(`/rest/v1/app_settings?workspace_id=eq.${encodeURIComponent(workspaceId)}&select=settings_json&limit=1`);
+async function serverLoadSettings(workspaceId = serverWorkspaceId) {
+  if (!workspaceId || !serverSession?.access_token) return null;
+  const rows = await serverRequest(`/rest/v1/app_settings?workspace_id=eq.${encodeURIComponent(workspaceId)}&select=settings_json&limit=1`);
   const settings = Array.isArray(rows) ? rows[0]?.settings_json : null;
   if (settings) {
     appSettings = { ...defaultSettings(), ...settings };
@@ -4963,21 +4963,21 @@ async function supabaseLoadSettings(workspaceId = supabaseWorkspaceId) {
   return settings;
 }
 
-function scheduleSupabaseSettingsSave() {
+function scheduleServerSettingsSave() {
   if (!canWriteWorkspaceData()) return;
-  clearTimeout(supabaseSettingsSaveTimer);
-  supabaseSettingsSaveTimer = setTimeout(() => {
-    supabaseSaveSettings().catch((error) => console.warn("Supabase settings save failed", error));
+  clearTimeout(serverSettingsSaveTimer);
+  serverSettingsSaveTimer = setTimeout(() => {
+    serverSaveSettings().catch((error) => console.warn("server settings save failed", error));
   }, 600);
 }
 
-async function supabaseSaveSettings() {
+async function serverSaveSettings() {
   if (!canWriteWorkspaceData()) return;
-  await supabaseRequest("/rest/v1/app_settings?on_conflict=workspace_id", {
+  await serverRequest("/rest/v1/app_settings?on_conflict=workspace_id", {
     method: "POST",
     headers: { Prefer: "resolution=merge-duplicates" },
     body: JSON.stringify({
-      workspace_id: supabaseWorkspaceId,
+      workspace_id: serverWorkspaceId,
       settings_json: appSettings,
       updated_by: currentUser?.id || null,
       updated_at: new Date().toISOString()
@@ -4985,29 +4985,29 @@ async function supabaseSaveSettings() {
   });
 }
 
-async function syncSupabaseAuditLogs() {
+async function syncServerAuditLogs() {
   // Audit sinxronu KÖMƏKÇİ əməliyyatdır — login yolunda await olunur, ona görə
   // xətası heç vaxt yuxarı qalxmamalıdır (əks halda istifadəçi girə bilmir).
   try {
-    await syncSupabaseAuditLogsInner();
+    await syncServerAuditLogsInner();
   } catch (error) {
     console.warn("Audit log sinxronu alınmadı:", error?.message || error);
   }
 }
 
-async function syncSupabaseAuditLogsInner() {
-  if (!supabaseSession?.access_token || !supabaseWorkspaceId) return;
+async function syncServerAuditLogsInner() {
+  if (!serverSession?.access_token || !serverWorkspaceId) return;
   const pending = localAuditLogs
-    .filter((entry) => entry?.id && !supabaseAuditSyncedIds.has(entry.id))
+    .filter((entry) => entry?.id && !serverAuditSyncedIds.has(entry.id))
     .slice(0, 25);
   if (!pending.length) return;
   // legacy_id + on_conflict → təkrar göndərilən log XƏTA vermir, sadəcə atlanır.
   // (Əvvəllər unikal indeks 409 qaytarırdı və istifadəçi girişdə xəbərdarlıq görürdü.)
-  await supabaseRequest("/rest/v1/audit_logs?on_conflict=workspace_id,legacy_id", {
+  await serverRequest("/rest/v1/audit_logs?on_conflict=workspace_id,legacy_id", {
     method: "POST",
     headers: { Prefer: "resolution=ignore-duplicates" },
     body: JSON.stringify(pending.map((entry) => ({
-      workspace_id: supabaseWorkspaceId,
+      workspace_id: serverWorkspaceId,
       legacy_id: entry.id,
       actor_id: currentUser?.id || null,
       actor_label: entry.actor || currentUser?.username || "system",
@@ -5018,30 +5018,30 @@ async function syncSupabaseAuditLogsInner() {
       created_at: entry.created_at || entry.createdAt || new Date().toISOString()
     })))
   });
-  pending.forEach((entry) => supabaseAuditSyncedIds.add(entry.id));
-  persistSyncedIdSet(supabaseAuditSyncedKey, supabaseAuditSyncedIds);
+  pending.forEach((entry) => serverAuditSyncedIds.add(entry.id));
+  persistSyncedIdSet(serverAuditSyncedKey, serverAuditSyncedIds);
 }
 
-async function syncSupabaseNotifications() {
+async function syncServerNotifications() {
   try {
-    await syncSupabaseNotificationsInner();
+    await syncServerNotificationsInner();
   } catch (error) {
     console.warn("Bildiriş sinxronu alınmadı:", error?.message || error);
   }
 }
 
-async function syncSupabaseNotificationsInner() {
-  if (!supabaseSession?.access_token || !supabaseWorkspaceId) return;
+async function syncServerNotificationsInner() {
+  if (!serverSession?.access_token || !serverWorkspaceId) return;
   // Deadline bildirişləri hər brauzerdə lokal hesablanır — serverə yazılmır
   // (əks halda hər istifadəçi/brauzer eyni task üçün təkrar sətir yaradır).
   const pending = notifications
-    .filter((entry) => entry?.id && entry.type !== "deadline" && !supabaseNotificationSyncedIds.has(entry.id))
+    .filter((entry) => entry?.id && entry.type !== "deadline" && !serverNotificationSyncedIds.has(entry.id))
     .slice(0, 25);
   if (!pending.length) return;
-  await supabaseRequest("/rest/v1/notifications", {
+  await serverRequest("/rest/v1/notifications", {
     method: "POST",
     body: JSON.stringify(pending.map((entry) => ({
-      workspace_id: supabaseWorkspaceId,
+      workspace_id: serverWorkspaceId,
       type: entry.type || "app",
       recipient: entry.targetUserId || "",
       subject: entry.message || "Project Manager",
@@ -5051,13 +5051,13 @@ async function syncSupabaseNotificationsInner() {
       created_at: entry.createdAt || new Date().toISOString()
     })))
   });
-  pending.forEach((entry) => supabaseNotificationSyncedIds.add(entry.id));
-  persistSyncedIdSet(supabaseNotificationSyncedKey, supabaseNotificationSyncedIds);
+  pending.forEach((entry) => serverNotificationSyncedIds.add(entry.id));
+  persistSyncedIdSet(serverNotificationSyncedKey, serverNotificationSyncedIds);
 }
 
-async function supabaseFetchAuditLogs() {
-  if (!supabaseSession?.access_token || !supabaseWorkspaceId) return false;
-  const rows = await supabaseRequest(`/rest/v1/audit_logs?workspace_id=eq.${encodeURIComponent(supabaseWorkspaceId)}&select=actor_label,action,entity_type,entity_id,created_at,details_json&order=created_at.desc&limit=100`);
+async function serverFetchAuditLogs() {
+  if (!serverSession?.access_token || !serverWorkspaceId) return false;
+  const rows = await serverRequest(`/rest/v1/audit_logs?workspace_id=eq.${encodeURIComponent(serverWorkspaceId)}&select=actor_label,action,entity_type,entity_id,created_at,details_json&order=created_at.desc&limit=100`);
   auditLogs = (Array.isArray(rows) ? rows : []).map((row) => ({
     actor: row.actor_label,
     action: row.action,
@@ -5070,9 +5070,9 @@ async function supabaseFetchAuditLogs() {
   return true;
 }
 
-async function supabaseFetchNotifications() {
-  if (!supabaseSession?.access_token || !supabaseWorkspaceId) return false;
-  const rows = await supabaseRequest(`/rest/v1/notifications?workspace_id=eq.${encodeURIComponent(supabaseWorkspaceId)}&select=type,recipient,subject,status,created_at,payload_json&order=created_at.desc&limit=100`);
+async function serverFetchNotifications() {
+  if (!serverSession?.access_token || !serverWorkspaceId) return false;
+  const rows = await serverRequest(`/rest/v1/notifications?workspace_id=eq.${encodeURIComponent(serverWorkspaceId)}&select=type,recipient,subject,status,created_at,payload_json&order=created_at.desc&limit=100`);
   mailHistory = (Array.isArray(rows) ? rows : []).map((row) => ({
     type: row.type,
     recipient: row.recipient,
@@ -5085,10 +5085,10 @@ async function supabaseFetchNotifications() {
   return true;
 }
 
-async function supabaseRegisterWorkspace({ companyName, subdomain, username, password, fullName, email }) {
-  if (!canUseSupabase()) throw new Error("Supabase config aktiv deyil");
+async function serverRegisterWorkspace({ companyName, subdomain, username, password, fullName, email }) {
+  if (!canUseServer()) throw new Error("server config aktiv deyil");
   const companyId = companyIdFromName(companyName);
-  const signup = await supabaseSignUp(email, password, {
+  const signup = await serverSignUp(email, password, {
     full_name: fullName,
     username,
     company_name: companyName,
@@ -5096,25 +5096,25 @@ async function supabaseRegisterWorkspace({ companyName, subdomain, username, pas
   });
   const session = signup.session || signup;
   if (!session?.access_token) {
-    throw new Error("Qeydiyyat yaradıldı. Supabase email təsdiqini tamamlayın, sonra email ilə daxil olun.");
+    throw new Error("Qeydiyyat yaradıldı. Email-ə göndərilən linklə təsdiqləyin, sonra daxil olun.");
   }
-  saveSupabaseSession(session);
+  saveServerSession(session);
   // Join-or-create qərarını server verir (service-role):
   //  • Şirkət adı bazadakı mövcud şirkətlə üst-üstə düşürsə → pending qoşulma sorğusu.
   //  • Yeni şirkətdirsə → yeni workspace (super-admin təsdiqini gözləyir).
   let result;
   try {
-    result = await callSupabaseFunction("register-workspace", { companyName, subdomain, username, fullName, email });
+    result = await callServerFunction("register-workspace", { companyName, subdomain, username, fullName, email });
   } catch (err) {
-    saveSupabaseSession(null);
-    supabaseWorkspaceId = "";
+    saveServerSession(null);
+    serverWorkspaceId = "";
     currentUser = null;
     throw err;
   }
   // Hər iki halda app-a giriş etmirik — sessiyanı bağlayırıq.
-  saveSupabaseSession(null);
-  supabaseWorkspaceId = "";
-  localStorage.removeItem(supabaseWorkspaceKey);
+  saveServerSession(null);
+  serverWorkspaceId = "";
+  localStorage.removeItem(serverWorkspaceKey);
   currentUser = null;
   if (result?.mode === "join") {
     recordAudit("workspace.join_requested", "company", companyId, companyName);
@@ -5124,33 +5124,33 @@ async function supabaseRegisterWorkspace({ companyName, subdomain, username, pas
   throw new Error("Qeydiyyat yaradıldı. Hesabınız super-admin təsdiqini gözləyir — təsdiqdən sonra email ilə daxil ola bilərsiniz.");
 }
 
-async function supabaseLoadWorkspaceState(workspaceId) {
+async function serverLoadWorkspaceState(workspaceId) {
   // #13-A TENANT AÇARINI SERVERDƏN TƏZƏLƏ: uzun-açıq/köhnə sessiya köhnə companyId
   // saxlaya bilər (server company_key dəyişibsə). Bu, boş-blob data itkisinin kök
   // səbəbidir — yazıdan ƏVVƏL serverin açarı ilə uyğunlaşdırırıq ki, scope filtri
   // real datanı süzüb atmasın. Uğursuz olsa köhnə davranış qalır (təhlükəsiz fallback).
   try {
-    const wsRows = await supabaseRequest(`/rest/v1/workspaces?id=eq.${encodeURIComponent(workspaceId)}&select=company_key&limit=1`);
+    const wsRows = await serverRequest(`/rest/v1/workspaces?id=eq.${encodeURIComponent(workspaceId)}&select=company_key&limit=1`);
     const serverKey = Array.isArray(wsRows) ? wsRows[0]?.company_key : "";
     if (serverKey && currentUser && currentUser.companyId !== serverKey) {
       console.warn(`[tenant] companyId serverlə uyğunlaşdırıldı: ${currentUser.companyId} → ${serverKey}`);
       currentUser.companyId = serverKey;
     }
   } catch (err) { /* açar təzələnməsi uğursuz olsa mövcud davranış qalır */ }
-  const rows = await supabaseRequest(`/rest/v1/app_state?workspace_id=eq.${encodeURIComponent(workspaceId)}&select=state_json,state_version&limit=1`);
+  const rows = await serverRequest(`/rest/v1/app_state?workspace_id=eq.${encodeURIComponent(workspaceId)}&select=state_json,state_version&limit=1`);
   const row = Array.isArray(rows) ? rows[0] : null;
   const state = row?.state_json || null;
   // Optimistik kilid üçün oxuduğumuz versiya. null = sətir hələ yoxdur (ilk
   // yazılış), "unknown" = offline fallback, save-dən əvvəl serverdən təzələnir.
-  supabaseStateVersion = !row ? null : row.__offline ? "unknown" : Number(row.state_version) || 0;
+  serverStateVersion = !row ? null : row.__offline ? "unknown" : Number(row.state_version) || 0;
   // Serverdə NEÇƏ task olduğunu yadda saxlayırıq — save zamanı "hamısı yoxa çıxdı"
   // ssenarisini bloklamaq üçün yeganə etibarlı ölçü budur.
-  supabaseRemoteTaskCount = Array.isArray(state?.tasks) ? state.tasks.length : 0;
+  serverRemoteTaskCount = Array.isArray(state?.tasks) ? state.tasks.length : 0;
   if (state?.tasks) importBackup(state);
   rememberSyncedState();
   // Yalnız uğurlu oxumadan sonra yazmağa icazə veririk (sorğu atarsa flag qalxmır).
-  supabaseStateLoaded = true;
-  await supabaseMergeProfilesIntoUsers(workspaceId);
+  serverStateLoaded = true;
+  await serverMergeProfilesIntoUsers(workspaceId);
 }
 
 // `profiles` cədvəli — istifadəçilər üçün HƏQİQƏT MƏNBƏYİDİR. Əvvəl istifadəçi
@@ -5158,11 +5158,11 @@ async function supabaseLoadWorkspaceState(workspaceId) {
 // yaradırdı (profiles-a düşürdü), amma blob yalnız həmin admin brauzerindən
 // yazıldığı üçün yeni adam öz sessiyasında siyahıda YOX idi → giriş edə bilmirdi.
 // İndi hər yükləmədə baza blob-un üstünə merge olunur (heç kim silinmir).
-async function supabaseMergeProfilesIntoUsers(workspaceId) {
+async function serverMergeProfilesIntoUsers(workspaceId) {
   if (!workspaceId) return;
   let rows = null;
   try {
-    rows = await supabaseRequest(`/rest/v1/profiles?workspace_id=eq.${encodeURIComponent(workspaceId)}&select=id,username,full_name,email,role,status,profile_json`);
+    rows = await serverRequest(`/rest/v1/profiles?workspace_id=eq.${encodeURIComponent(workspaceId)}&select=id,username,full_name,email,role,status,profile_json`);
   } catch (error) {
     console.warn("Profiles merge atlandı:", error?.message || error);
     return;
@@ -5209,16 +5209,16 @@ async function supabaseMergeProfilesIntoUsers(workspaceId) {
   saveUsers();
 }
 
-async function supabaseLoginWorkspace(email, password) {
-  if (!canUseSupabase()) return null;
-  const session = await supabaseResolveLogin(email, password);
+async function serverLoginWorkspace(email, password) {
+  if (!canUseServer()) return null;
+  const session = await serverResolveLogin(email, password);
   const userId = session.user?.id;
-  if (!userId) throw new Error("Supabase istifadəçisi tapılmadı");
-  const profiles = await supabaseRequest(`/rest/v1/profiles?id=eq.${encodeURIComponent(userId)}&select=id,workspace_id,username,full_name,email,role,status,profile_json`);
+  if (!userId) throw new Error("server istifadəçisi tapılmadı");
+  const profiles = await serverRequest(`/rest/v1/profiles?id=eq.${encodeURIComponent(userId)}&select=id,workspace_id,username,full_name,email,role,status,profile_json`);
   let profile = Array.isArray(profiles) ? profiles[0] : null;
   // Super-admin heç bir tenant-a bağlı deyil (workspace_id=NULL) → platforma sessiyası.
   if (profile?.role === "super_admin") {
-    applySupabaseWorkspaceSession({
+    applyServerWorkspaceSession({
       userId,
       email: profile.email || email,
       username: profile.username || email,
@@ -5228,7 +5228,7 @@ async function supabaseLoginWorkspace(email, password) {
       workspaceId: "",
       role: "super_admin"
     });
-    await syncSupabaseAuditLogs();
+    await syncServerAuditLogs();
     return currentUser;
   }
   if (!profile?.workspace_id) {
@@ -5239,7 +5239,7 @@ async function supabaseLoginWorkspace(email, password) {
     const companyId = meta.company_key || `${companyIdFromName(companyName)}-${String(userId).slice(0, 8)}`;
     const username = meta.username || emailPrefix;
     const fullName = meta.full_name || meta.name || username;
-    const workspace = await supabaseCreateWorkspaceProfile({
+    const workspace = await serverCreateWorkspaceProfile({
       userId,
       companyName,
       companyId,
@@ -5260,18 +5260,18 @@ async function supabaseLoginWorkspace(email, password) {
   }
   // Üzvlük gate — pending (qoşulma sorğusu) / invited (dəvət, parol gözləyir) girişi bloklanır.
   if (profile.status === "pending" || profile.status === "invited") {
-    saveSupabaseSession(null);
-    supabaseWorkspaceId = "";
+    saveServerSession(null);
+    serverWorkspaceId = "";
     throw new Error(profile.status === "pending"
       ? "Hesabınız şirkət admininin təsdiqini gözləyir — təsdiqdən sonra daxil ola biləcəksiniz."
       : "Dəvətiniz hələ aktivləşməyib — dəvət linkindən parolunuzu qurun.");
   }
   if (profile.status === "disabled") {
-    saveSupabaseSession(null);
-    supabaseWorkspaceId = "";
+    saveServerSession(null);
+    serverWorkspaceId = "";
     throw new Error("Hesabınız deaktiv edilib. Şirkət admininizlə əlaqə saxlayın.");
   }
-  const workspaces = await supabaseRequest(`/rest/v1/workspaces?id=eq.${encodeURIComponent(profile.workspace_id)}&select=id,company_key,name,status,approval_status,email_verified,rejected_reason,max_users,plan`);
+  const workspaces = await serverRequest(`/rest/v1/workspaces?id=eq.${encodeURIComponent(profile.workspace_id)}&select=id,company_key,name,status,approval_status,email_verified,rejected_reason,max_users,plan`);
   const workspace = Array.isArray(workspaces) ? workspaces[0] : null;
   if (!workspace?.id) throw new Error("Workspace oxunmadı");
   workspaceMaxUsers = Number(workspace.max_users) || 0;
@@ -5281,18 +5281,18 @@ async function supabaseLoginWorkspace(email, password) {
   workspaceApproved = workspace.approval_status === "active";
   // Təsdiq gate — super-admin bu yola düşmür (yuxarıda idarə olunur).
   if (workspace.approval_status === "rejected") {
-    saveSupabaseSession(null);
-    supabaseWorkspaceId = "";
+    saveServerSession(null);
+    serverWorkspaceId = "";
     throw new Error("Qeydiyyat rədd edildi" + (workspace.rejected_reason ? ": " + workspace.rejected_reason : "") + ".");
   }
   if (workspace.approval_status && workspace.approval_status !== "active") {
-    saveSupabaseSession(null);
-    supabaseWorkspaceId = "";
+    saveServerSession(null);
+    serverWorkspaceId = "";
     throw new Error("Hesabınız super-admin təsdiqini gözləyir — təsdiqdən sonra daxil ola biləcəksiniz.");
   }
   const companyName = workspace.name || profile.profile_json?.company || profile.username;
   const companyId = workspace.company_key || companyIdFromName(companyName);
-  applySupabaseWorkspaceSession({
+  applyServerWorkspaceSession({
     userId,
     email: profile.email || email,
     username: profile.username || email,
@@ -5302,25 +5302,25 @@ async function supabaseLoginWorkspace(email, password) {
     workspaceId: workspace.id,
     role: profile.profile_json?.appRole || profile.role || "admin"
   });
-  await supabaseLoadWorkspaceState(workspace.id);
+  await serverLoadWorkspaceState(workspace.id);
   // Bir-birindən asılı olmayan sorğular paralel — ardıcıl await login-i ~1.5 s uzadırdı.
   await Promise.all([
-    supabaseLoadSettings(workspace.id),
-    syncSupabaseAuditLogs(),
-    syncSupabaseNotifications()
+    serverLoadSettings(workspace.id),
+    syncServerAuditLogs(),
+    syncServerNotifications()
   ]);
-  supabaseRealtimeConnect(workspace.id);
+  serverRealtimeConnect(workspace.id);
   return currentUser;
 }
 
-// ── Supabase Realtime — live workspace sync ──────────────────────────────
-// ── Supabase Realtime via official JS client (@supabase/supabase-js v2) ──
+// ── server Realtime — live workspace sync ──────────────────────────────
+// ── server Realtime via official JS client (@server/server-js v2) ──
 let _realtimeUnsubscribe = null;
 
 // Live app_state updates from the own backend (modules/realtime-client.js).
-function supabaseRealtimeConnect(workspaceId) {
+function serverRealtimeConnect(workspaceId) {
   setTimeout(refreshDeadlineBell, 1500); // (15) girişdən sonra deadline bildirişləri
-  if (!canUseSupabase() || !workspaceId || !window.pmRealtime) return;
+  if (!canUseServer() || !workspaceId || !window.pmRealtime) return;
   if (_realtimeUnsubscribe) { _realtimeUnsubscribe(); _realtimeUnsubscribe = null; }
   _realtimeUnsubscribe = window.pmRealtime.subscribe("app_state", (record) => {
     if (!record?.state_json?.tasks || record.workspace_id !== workspaceId) return;
@@ -5329,7 +5329,7 @@ function supabaseRealtimeConnect(workspaceId) {
     if (remoteTs > localTs) {
       // Realtime ilə gələn versiyanı da qeyd et, yoxsa optimistik kilid
       // köhnə versiya nömrəsi ilə hər yazılışda konflikt verər.
-      if (record.state_version != null) supabaseStateVersion = Number(record.state_version) || 0;
+      if (record.state_version != null) serverStateVersion = Number(record.state_version) || 0;
       importBackup(record.state_json);
       rememberSyncedState();
       render();
@@ -5338,18 +5338,18 @@ function supabaseRealtimeConnect(workspaceId) {
   });
 }
 
-async function supabaseCompleteSession(session) {
+async function serverCompleteSession(session) {
   if (!session?.access_token) return null;
-  const tokenUser = session.user || supabaseUserFromAccessToken(session.access_token);
+  const tokenUser = session.user || serverUserFromAccessToken(session.access_token);
   const userId = tokenUser?.id || tokenUser?.sub;
   const email = tokenUser?.email || "";
-  if (!userId || !email) throw new Error("Supabase təsdiq sessiyası oxunmadı");
-  saveSupabaseSession({ ...session, user: tokenUser });
-  const profiles = await supabaseRequest(`/rest/v1/profiles?id=eq.${encodeURIComponent(userId)}&select=id,workspace_id,username,full_name,email,role,status,profile_json`);
+  if (!userId || !email) throw new Error("server təsdiq sessiyası oxunmadı");
+  saveServerSession({ ...session, user: tokenUser });
+  const profiles = await serverRequest(`/rest/v1/profiles?id=eq.${encodeURIComponent(userId)}&select=id,workspace_id,username,full_name,email,role,status,profile_json`);
   let profile = Array.isArray(profiles) ? profiles[0] : null;
   // Super-admin heç bir tenant-a bağlı deyil → platforma sessiyası.
   if (profile?.role === "super_admin") {
-    applySupabaseWorkspaceSession({
+    applyServerWorkspaceSession({
       userId,
       email: profile.email || email,
       username: profile.username || email,
@@ -5359,7 +5359,7 @@ async function supabaseCompleteSession(session) {
       workspaceId: "",
       role: "super_admin"
     });
-    await syncSupabaseAuditLogs();
+    await syncServerAuditLogs();
     return currentUser;
   }
   if (!profile?.workspace_id) {
@@ -5374,26 +5374,26 @@ async function supabaseCompleteSession(session) {
       //  • Yeni şirkətdirsə → yeni workspace + admin profil (super-admin təsdiqini gözləyir).
       let prov;
       try {
-        prov = await callSupabaseFunction("register-workspace", {
+        prov = await callServerFunction("register-workspace", {
           companyName: typedCompany, subdomain: slugFromName(typedCompany), username, fullName, email
         });
       } catch (err) {
-        saveSupabaseSession(null); supabaseWorkspaceId = "";
+        saveServerSession(null); serverWorkspaceId = "";
         throw err;
       }
       if (prov?.mode === "join") {
-        saveSupabaseSession(null); supabaseWorkspaceId = "";
+        saveServerSession(null); serverWorkspaceId = "";
         throw new Error(`Qoşulma sorğunuz “${prov.companyName || typedCompany}” şirkətinə göndərildi — şirkət admini təsdiqindən sonra daxil ola bilərsiniz.`);
       }
       // create → profil indi mövcuddur, yenidən oxu və aşağıdakı təsdiq gate-inə burax.
-      const re = await supabaseRequest(`/rest/v1/profiles?id=eq.${encodeURIComponent(userId)}&select=id,workspace_id,username,full_name,email,role,status,profile_json`);
+      const re = await serverRequest(`/rest/v1/profiles?id=eq.${encodeURIComponent(userId)}&select=id,workspace_id,username,full_name,email,role,status,profile_json`);
       profile = Array.isArray(re) ? re[0] : null;
       if (!profile?.workspace_id) throw new Error("Profil yaradılmadı");
     } else {
       // OAuth (Google) — company adı yoxdur; email prefiksi ilə unikal workspace yarat.
       const companyName = emailPrefix;
       const companyId = meta.company_key || `${companyIdFromName(companyName)}-${String(userId).slice(0, 8)}`;
-      const workspace = await supabaseCreateWorkspaceProfile({
+      const workspace = await serverCreateWorkspaceProfile({
         userId, companyName, companyId, subdomain: slugFromName(companyName), username, fullName, email
       });
       profile = {
@@ -5404,18 +5404,18 @@ async function supabaseCompleteSession(session) {
   }
   // Üzvlük gate — pending (qoşulma sorğusu) / invited (dəvət, parol gözləyir) girişi bloklanır.
   if (profile.status === "pending" || profile.status === "invited") {
-    saveSupabaseSession(null);
-    supabaseWorkspaceId = "";
+    saveServerSession(null);
+    serverWorkspaceId = "";
     throw new Error(profile.status === "pending"
       ? "Hesabınız şirkət admininin təsdiqini gözləyir — təsdiqdən sonra daxil ola biləcəksiniz."
       : "Dəvətiniz hələ aktivləşməyib — dəvət linkindən parolunuzu qurun.");
   }
   if (profile.status === "disabled") {
-    saveSupabaseSession(null);
-    supabaseWorkspaceId = "";
+    saveServerSession(null);
+    serverWorkspaceId = "";
     throw new Error("Hesabınız deaktiv edilib. Şirkət admininizlə əlaqə saxlayın.");
   }
-  const workspaces = await supabaseRequest(`/rest/v1/workspaces?id=eq.${encodeURIComponent(profile.workspace_id)}&select=id,company_key,name,status,approval_status,email_verified,rejected_reason,max_users,plan`);
+  const workspaces = await serverRequest(`/rest/v1/workspaces?id=eq.${encodeURIComponent(profile.workspace_id)}&select=id,company_key,name,status,approval_status,email_verified,rejected_reason,max_users,plan`);
   const workspace = Array.isArray(workspaces) ? workspaces[0] : null;
   if (!workspace?.id) throw new Error("Workspace oxunmadı");
   workspaceMaxUsers = Number(workspace.max_users) || 0;
@@ -5426,7 +5426,7 @@ async function supabaseCompleteSession(session) {
   // Email təsdiqləndi — workspace-i email_verified=true et ki, təsdiq növbəsinə düşsün.
   if (!workspace.email_verified) {
     try {
-      await supabaseRequest(`/rest/v1/workspaces?id=eq.${encodeURIComponent(workspace.id)}`, {
+      await serverRequest(`/rest/v1/workspaces?id=eq.${encodeURIComponent(workspace.id)}`, {
         method: "PATCH",
         body: JSON.stringify({ email_verified: true })
       });
@@ -5435,18 +5435,18 @@ async function supabaseCompleteSession(session) {
   }
   // Təsdiq gate — email təsdiqlənsə də super-admin təsdiqi lazımdır.
   if (workspace.approval_status === "rejected") {
-    saveSupabaseSession(null);
-    supabaseWorkspaceId = "";
+    saveServerSession(null);
+    serverWorkspaceId = "";
     throw new Error("Qeydiyyat rədd edildi" + (workspace.rejected_reason ? ": " + workspace.rejected_reason : "") + ".");
   }
   if (workspace.approval_status && workspace.approval_status !== "active") {
-    saveSupabaseSession(null);
-    supabaseWorkspaceId = "";
+    saveServerSession(null);
+    serverWorkspaceId = "";
     throw new Error("Emailiniz təsdiqləndi. Hesabınız super-admin təsdiqini gözləyir — təsdiqdən sonra daxil ola biləcəksiniz.");
   }
   const companyName = workspace.name || profile.profile_json?.company || "Project Manager";
   const companyId = workspace.company_key || companyIdFromName(companyName);
-  applySupabaseWorkspaceSession({
+  applyServerWorkspaceSession({
     userId,
     email: profile.email || email,
     username: profile.username || email.split("@")[0],
@@ -5456,18 +5456,18 @@ async function supabaseCompleteSession(session) {
     workspaceId: workspace.id,
     role: profile.profile_json?.appRole || profile.role || "admin"
   });
-  await supabaseLoadWorkspaceState(workspace.id);
+  await serverLoadWorkspaceState(workspace.id);
   // Bir-birindən asılı olmayan sorğular paralel — ardıcıl await login-i ~1.5 s uzadırdı.
   await Promise.all([
-    supabaseLoadSettings(workspace.id),
-    syncSupabaseAuditLogs(),
-    syncSupabaseNotifications()
+    serverLoadSettings(workspace.id),
+    syncServerAuditLogs(),
+    syncServerNotifications()
   ]);
-  supabaseRealtimeConnect(workspace.id);
+  serverRealtimeConnect(workspace.id);
   return currentUser;
 }
 
-function isSupabaseTokenExpired(session) {
+function isServerTokenExpired(session) {
   if (!session?.access_token) return true;
   // expires_at is Unix timestamp in seconds; refresh 60s before actual expiry
   if (session.expires_at) return Date.now() / 1000 > session.expires_at - 60;
@@ -5478,17 +5478,17 @@ function isSupabaseTokenExpired(session) {
   } catch { return false; }
 }
 
-async function refreshSupabaseToken() {
-  const token = supabaseSession?.refresh_token;
+async function refreshServerToken() {
+  const token = serverSession?.refresh_token;
   if (!token) return false;
   try {
-    const payload = await supabaseRequest("/auth/v1/token?grant_type=refresh_token", {
+    const payload = await serverRequest("/auth/v1/token?grant_type=refresh_token", {
       method: "POST",
       auth: false,
       body: JSON.stringify({ refresh_token: token })
     });
     if (!payload?.access_token) return false;
-    saveSupabaseSession(payload);
+    saveServerSession(payload);
     return true;
   } catch (err) {
     console.warn("Token refresh failed:", err.message);
@@ -5497,39 +5497,39 @@ async function refreshSupabaseToken() {
 }
 
 // Paralel sorğular eyni anda refresh etməsin — tək paylaşılan vəd.
-var supabaseRefreshPromise = null;
-function ensureFreshSupabaseToken(force = false) {
-  if (!supabaseSession?.refresh_token) return Promise.resolve(false);
-  if (!force && !isSupabaseTokenExpired(supabaseSession)) return Promise.resolve(true);
-  if (!supabaseRefreshPromise) {
-    supabaseRefreshPromise = refreshSupabaseToken()
+var serverRefreshPromise = null;
+function ensureFreshServerToken(force = false) {
+  if (!serverSession?.refresh_token) return Promise.resolve(false);
+  if (!force && !isServerTokenExpired(serverSession)) return Promise.resolve(true);
+  if (!serverRefreshPromise) {
+    serverRefreshPromise = refreshServerToken()
       .then((ok) => {
         if (!ok && typeof showToast === "function") {
           showToast("Sessiyanın vaxtı bitib — dəyişikliklər bu cihazda saxlanılıb. Səhifəni yeniləməzdən əvvəl yenidən daxil olun.", 9000);
         }
         return ok;
       })
-      .finally(() => { supabaseRefreshPromise = null; });
+      .finally(() => { serverRefreshPromise = null; });
   }
-  return supabaseRefreshPromise;
+  return serverRefreshPromise;
 }
 
-async function resumeSupabaseSession() {
-  if (!canUseSupabase() || !supabaseSession?.access_token) return false;
+async function resumeServerSession() {
+  if (!canUseServer() || !serverSession?.access_token) return false;
 
   // Refresh expired token before doing anything else
-  if (isSupabaseTokenExpired(supabaseSession)) {
-    const refreshed = await refreshSupabaseToken();
+  if (isServerTokenExpired(serverSession)) {
+    const refreshed = await refreshServerToken();
     if (!refreshed) {
-      saveSupabaseSession(null);
+      saveServerSession(null);
       return false;
     }
   }
 
-  // If user/workspace not in memory yet, reload profile from Supabase
-  if (!currentUser || !supabaseWorkspaceId) {
+  // If user/workspace not in memory yet, reload profile from server
+  if (!currentUser || !serverWorkspaceId) {
     try {
-      await supabaseCompleteSession(supabaseSession);
+      await serverCompleteSession(serverSession);
     } catch (err) {
       console.warn("Session profile reload failed:", err.message);
       return false;
@@ -5542,14 +5542,14 @@ async function resumeSupabaseSession() {
   // qalırdı, deməli canWriteWorkspaceData() false idi və səhifə yeniləndikdən
   // sonra HEÇ NƏ serverə yazılmırdı (hər şey yalnız localStorage-da qalıb
   // növbəti importBackup ilə itirdi).
-  await refreshWorkspaceGate(supabaseWorkspaceId);
-  await supabaseLoadWorkspaceState(supabaseWorkspaceId);
+  await refreshWorkspaceGate(serverWorkspaceId);
+  await serverLoadWorkspaceState(serverWorkspaceId);
   await Promise.all([
-    supabaseLoadSettings(supabaseWorkspaceId),
-    syncSupabaseAuditLogs(),
-    syncSupabaseNotifications()
+    serverLoadSettings(serverWorkspaceId),
+    syncServerAuditLogs(),
+    syncServerNotifications()
   ]);
-  supabaseRealtimeConnect(supabaseWorkspaceId);
+  serverRealtimeConnect(serverWorkspaceId);
   return true;
 }
 
@@ -5559,9 +5559,9 @@ async function refreshWorkspaceGate(workspaceId) {
   const userId = currentUser?.id;
   if (!userId || !workspaceId) return false;
   try {
-    const profiles = await supabaseRequest(`/rest/v1/profiles?id=eq.${encodeURIComponent(userId)}&select=role,status`);
+    const profiles = await serverRequest(`/rest/v1/profiles?id=eq.${encodeURIComponent(userId)}&select=role,status`);
     const profile = Array.isArray(profiles) ? profiles[0] : null;
-    const workspaces = await supabaseRequest(`/rest/v1/workspaces?id=eq.${encodeURIComponent(workspaceId)}&select=approval_status,plan,max_users`);
+    const workspaces = await serverRequest(`/rest/v1/workspaces?id=eq.${encodeURIComponent(workspaceId)}&select=approval_status,plan,max_users`);
     const workspace = Array.isArray(workspaces) ? workspaces[0] : null;
     if (!profile || !workspace) return false;
     workspaceDbRole = profile.status === "active" ? (profile.role || "") : "";
@@ -5576,8 +5576,8 @@ async function refreshWorkspaceGate(workspaceId) {
   }
 }
 
-async function handleSupabaseAuthRedirect() {
-  if (!canUseSupabase() || !window.location?.hash?.includes("access_token=")) return false;
+async function handleServerAuthRedirect() {
+  if (!canUseServer() || !window.location?.hash?.includes("access_token=")) return false;
   const params = new URLSearchParams(window.location.hash.slice(1));
   const session = {
     access_token: params.get("access_token"),
@@ -5589,7 +5589,7 @@ async function handleSupabaseAuthRedirect() {
   };
   window.history?.replaceState?.(null, document.title, window.location.pathname + window.location.search);
   try {
-    await supabaseCompleteSession(session);
+    await serverCompleteSession(session);
     loginError.textContent = "";
     registerError.textContent = "";
     render();
@@ -5608,11 +5608,11 @@ async function handleSupabaseAuthRedirect() {
   }
 }
 
-// ── Google OAuth (GoTrue implicit flow → hash → handleSupabaseAuthRedirect) ──
-function supabaseGoogleAuth() {
-  const cfg = supabaseConfig();
+// ── Google OAuth (GoTrue implicit flow → hash → handleServerAuthRedirect) ──
+function serverGoogleAuth() {
+  const cfg = serverConfig();
   if (!cfg) {
-    const msg = "Online rejim aktiv deyil — Google girişi üçün Supabase konfiqi lazımdır.";
+    const msg = "Google ilə giriş bu serverdə aktiv deyil.";
     if (loginError) loginError.textContent = msg;
     if (registerError) registerError.textContent = msg;
     return;
@@ -5630,7 +5630,7 @@ function supabaseGoogleAuth() {
 // itirirdi. İndi klient RLS ilə üst-üstə düşür: qeyri-admin ümumiyyətlə yazmağa
 // cəhd etmir (yalnız oxuyur).
 function canWriteWorkspaceData() {
-  if (!supabaseSession?.access_token || !supabaseWorkspaceId) return false;
+  if (!serverSession?.access_token || !serverWorkspaceId) return false;
   if (isSuperAdmin()) return false;               // super-admin tenant datası yazmır
   if (!isAdmin()) return false;                   // yalnız admin yazır (RLS ilə eyni)
   if (!workspaceMemberActive) return false;       // profiles.status === "active"
@@ -5638,7 +5638,7 @@ function canWriteWorkspaceData() {
   return true;
 }
 
-function scheduleSupabaseSave() {
+function scheduleServerSave() {
   if (!canWriteWorkspaceData()) return;
   // #14 Oflayn isə serverə cəhd etmə (səssiz xəta əvəzinə növbəyə yaz) — dəyişiklik
   // lokalda (localStorage) qalır, onlayn olanda flush edilir.
@@ -5646,40 +5646,40 @@ function scheduleSupabaseSave() {
     pendingOfflineWrite = true;
     return;
   }
-  clearTimeout(supabaseSaveTimer);
-  supabaseUnsavedChanges = true;
-  supabaseSaveTimer = setTimeout(() => {
-    supabaseSaveState()
-      .then(() => { supabaseUnsavedChanges = false; supabaseSaveFailures = 0; })
-      .catch(handleSupabaseSaveFailure);
+  clearTimeout(serverSaveTimer);
+  serverUnsavedChanges = true;
+  serverSaveTimer = setTimeout(() => {
+    serverSaveState()
+      .then(() => { serverUnsavedChanges = false; serverSaveFailures = 0; })
+      .catch(handleServerSaveFailure);
   }, 500);
 }
 
 // Yazı alınmayanda əvvəl yalnız console.warn idi — istifadəçi bilmirdi, refresh
 // edəndə dəyişiklik itirdi. İndi xəbərdarlıq + avtomatik təkrar cəhd.
-var supabaseUnsavedChanges = false;
-var supabaseSaveFailures = 0;
-function handleSupabaseSaveFailure(error) {
-  console.warn("Supabase save failed", error);
-  supabaseSaveFailures += 1;
-  if (supabaseSaveFailures === 1 && typeof showToast === "function") {
+var serverUnsavedChanges = false;
+var serverSaveFailures = 0;
+function handleServerSaveFailure(error) {
+  console.warn("server save failed", error);
+  serverSaveFailures += 1;
+  if (serverSaveFailures === 1 && typeof showToast === "function") {
     showToast("Dəyişiklik serverə yazılmadı — avtomatik yenidən cəhd edilir. Səhifəni yeniləməyin.", 7000);
   }
-  const delay = Math.min(60000, 5000 * supabaseSaveFailures);
-  clearTimeout(supabaseSaveTimer);
-  supabaseSaveTimer = setTimeout(() => {
-    supabaseSaveState()
+  const delay = Math.min(60000, 5000 * serverSaveFailures);
+  clearTimeout(serverSaveTimer);
+  serverSaveTimer = setTimeout(() => {
+    serverSaveState()
       .then(() => {
-        supabaseUnsavedChanges = false;
-        if (supabaseSaveFailures && typeof showToast === "function") showToast("Dəyişikliklər serverə yazıldı");
-        supabaseSaveFailures = 0;
+        serverUnsavedChanges = false;
+        if (serverSaveFailures && typeof showToast === "function") showToast("Dəyişikliklər serverə yazıldı");
+        serverSaveFailures = 0;
       })
-      .catch(handleSupabaseSaveFailure);
+      .catch(handleServerSaveFailure);
   }, delay);
 }
 
 window.addEventListener("beforeunload", (event) => {
-  if (!supabaseUnsavedChanges) return;
+  if (!serverUnsavedChanges) return;
   event.preventDefault();
   event.returnValue = "";
 });
@@ -5687,10 +5687,10 @@ window.addEventListener("beforeunload", (event) => {
 // Tab yenidən görünəndə (səhər qayıdanda, yuxudan sonra) tokeni dərhal yenilə
 // və yazılmamış dəyişiklik varsa göndər.
 document.addEventListener("visibilitychange", async () => {
-  if (document.visibilityState !== "visible" || !supabaseSession?.access_token) return;
-  await ensureFreshSupabaseToken();
-  if (supabaseUnsavedChanges && canWriteWorkspaceData()) {
-    flushSupabaseSave().then(() => { supabaseUnsavedChanges = false; }).catch(handleSupabaseSaveFailure);
+  if (document.visibilityState !== "visible" || !serverSession?.access_token) return;
+  await ensureFreshServerToken();
+  if (serverUnsavedChanges && canWriteWorkspaceData()) {
+    flushServerSave().then(() => { serverUnsavedChanges = false; }).catch(handleServerSaveFailure);
   }
 });
 
@@ -5705,7 +5705,7 @@ window.addEventListener("online", async () => {
   if (!pendingOfflineWrite || !canWriteWorkspaceData()) return;
   pendingOfflineWrite = false;
   try {
-    await flushSupabaseSave();
+    await flushServerSave();
   } catch (err) {
     console.warn("Offline flush uğursuz — növbədə qalır", err);
     pendingOfflineWrite = true;
@@ -5715,21 +5715,21 @@ if (typeof navigator !== "undefined" && navigator.onLine === false) {
   document.body.classList.add("is-offline");
 }
 
-async function flushSupabaseSave() {
+async function flushServerSave() {
   if (!canWriteWorkspaceData()) return;
-  clearTimeout(supabaseSaveTimer);
-  await supabaseSaveState();
+  clearTimeout(serverSaveTimer);
+  await serverSaveState();
 }
 
 // Saxlamalar SIRA ilə getməlidir. Paralel iki save eyni state_version-u oxuyur,
 // ikincisi qaçılmaz olaraq "konflikt" alır və istifadəçiyə yalançı xəbərdarlıq
 // çıxır. Bu növbə yalnız ÖZ sorğularımızı sıralayır — başqa cihazın yazısı
 // yenə də real konflikt kimi tutulur.
-let supabaseSaveQueue = Promise.resolve();
-function supabaseSaveState() {
-  const run = () => supabaseSaveStateInner();
-  supabaseSaveQueue = supabaseSaveQueue.then(run, run);
-  return supabaseSaveQueue;
+let serverSaveQueue = Promise.resolve();
+function serverSaveState() {
+  const run = () => serverSaveStateInner();
+  serverSaveQueue = serverSaveQueue.then(run, run);
+  return serverSaveQueue;
 }
 
 // Açılışda və realtime-dan sonra data dəyişmədən yenidən yazılırdı (yalnız
@@ -5744,11 +5744,11 @@ function rememberSyncedState(payload = backupPayload()) {
   lastSyncedStateFingerprint = stateFingerprint(payload);
 }
 
-async function supabaseSaveStateInner() {
+async function serverSaveStateInner() {
   if (!canWriteWorkspaceData()) return;
   // Remote state hələ oxunmayıbsa yazma — boot state real datanı əzərdi.
-  if (!supabaseStateLoaded) {
-    console.warn("Supabase save atlandı: remote state hələ yüklənməyib");
+  if (!serverStateLoaded) {
+    console.warn("server save atlandı: remote state hələ yüklənməyib");
     return;
   }
   const payload = backupPayload();
@@ -5757,7 +5757,7 @@ async function supabaseSaveStateInner() {
   const payloadEmpty = !payload.tasks.length && !payload.projects.length;
   const memoryHasData = appState.tasks.length > 0 || appState.projects.length > 0;
   if (payloadEmpty && memoryHasData) {
-    console.error("Supabase save BLOKLANDI: boş payload real datanı əzəcəkdi.",
+    console.error("server save BLOKLANDI: boş payload real datanı əzəcəkdi.",
       { memoryTasks: appState.tasks.length, memoryProjects: appState.projects.length, companyId: currentCompanyId() });
     return;
   }
@@ -5765,13 +5765,13 @@ async function supabaseSaveStateInner() {
   // (Köhnə klapan yalnız tasks VƏ projects birlikdə boş olanda işləyirdi — 1 layihə
   // qalmışdısa 19 taskın silinməsini buraxırdı.) Real toplu silmə istəyi varsa
   // istifadəçi təsdiqləyir.
-  if (supabaseRemoteTaskCount > 0 && !payload.tasks.length) {
+  if (serverRemoteTaskCount > 0 && !payload.tasks.length) {
     const ok = confirm(
-      `DİQQƏT: serverdə ${supabaseRemoteTaskCount} task var, indi 0 task yazılacaq — hamısı silinəcək.\n\n` +
+      `DİQQƏT: serverdə ${serverRemoteTaskCount} task var, indi 0 task yazılacaq — hamısı silinəcək.\n\n` +
       `Bunu həqiqətən istəyirsinizsə OK basın. Əmin deyilsinizsə LƏĞV edin (data qorunacaq).`
     );
     if (!ok) {
-      console.error("Supabase save BLOKLANDI: bütün tasklar silinəcəkdi.", { remote: supabaseRemoteTaskCount });
+      console.error("server save BLOKLANDI: bütün tasklar silinəcəkdi.", { remote: serverRemoteTaskCount });
       return;
     }
   }
@@ -5782,29 +5782,29 @@ async function supabaseSaveStateInner() {
   };
   if (stateFingerprint(payload) === lastSyncedStateFingerprint) return;
   // Offline oxunubsa versiya bilinmir — yazmadan əvvəl serverdən götürürük.
-  if (supabaseStateVersion === "unknown") await supabaseRefreshStateVersion();
+  if (serverStateVersion === "unknown") await serverRefreshStateVersion();
   // İlk yazılış (sətir yoxdur) → adi upsert.
-  if (supabaseStateVersion === null) {
-    await supabaseRequest("/rest/v1/app_state?on_conflict=workspace_id", {
+  if (serverStateVersion === null) {
+    await serverRequest("/rest/v1/app_state?on_conflict=workspace_id", {
       method: "POST",
       headers: { Prefer: "resolution=merge-duplicates,return=representation" },
-      body: JSON.stringify({ workspace_id: supabaseWorkspaceId, ...body })
+      body: JSON.stringify({ workspace_id: serverWorkspaceId, ...body })
     });
-    await supabaseRefreshStateVersion();
-    supabaseRemoteTaskCount = payload.tasks.length;
+    await serverRefreshStateVersion();
+    serverRemoteTaskCount = payload.tasks.length;
     rememberSyncedState(payload);
     return;
   }
   // OPTİMİSTİK KİLİD: yalnız oxuduğumuz versiya hələ də serverdədirsə yazırıq.
   // Əks halda başqa tab/cihaz aradan dəyişiklik edib — onu əzmək köhnə
   // vəziyyəti geri qaytarır (silinən komanda/istifadəçi "dirilir").
-  const updated = await supabaseRequest(
-    `/rest/v1/app_state?workspace_id=eq.${encodeURIComponent(supabaseWorkspaceId)}&state_version=eq.${supabaseStateVersion}`,
+  const updated = await serverRequest(
+    `/rest/v1/app_state?workspace_id=eq.${encodeURIComponent(serverWorkspaceId)}&state_version=eq.${serverStateVersion}`,
     { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify(body) }
   );
   if (Array.isArray(updated) && updated.length) {
-    supabaseStateVersion = Number(updated[0].state_version) || supabaseStateVersion + 1;
-    supabaseRemoteTaskCount = payload.tasks.length;
+    serverStateVersion = Number(updated[0].state_version) || serverStateVersion + 1;
+    serverRemoteTaskCount = payload.tasks.length;
     rememberSyncedState(payload);
     return;
   }
@@ -5815,26 +5815,26 @@ async function supabaseSaveStateInner() {
     "Ləğv et — serverdəki son vəziyyət yüklənsin (sizin son dəyişikliyiniz itə bilər)"
   );
   if (keepMine) {
-    await supabaseRefreshStateVersion();
-    if (supabaseStateVersion === null) return;
-    await supabaseRequest(`/rest/v1/app_state?workspace_id=eq.${encodeURIComponent(supabaseWorkspaceId)}`, {
+    await serverRefreshStateVersion();
+    if (serverStateVersion === null) return;
+    await serverRequest(`/rest/v1/app_state?workspace_id=eq.${encodeURIComponent(serverWorkspaceId)}`, {
       method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify(body)
     });
-    await supabaseRefreshStateVersion();
-    supabaseRemoteTaskCount = payload.tasks.length;
+    await serverRefreshStateVersion();
+    serverRemoteTaskCount = payload.tasks.length;
     rememberSyncedState(payload);
     return;
   }
-  await supabaseLoadWorkspaceState(supabaseWorkspaceId);
+  await serverLoadWorkspaceState(serverWorkspaceId);
   render();
   if (typeof showToast === "function") showToast("Serverdəki son vəziyyət yükləndi");
 }
 
-async function supabaseRefreshStateVersion() {
+async function serverRefreshStateVersion() {
   try {
-    const rows = await supabaseRequest(`/rest/v1/app_state?workspace_id=eq.${encodeURIComponent(supabaseWorkspaceId)}&select=state_version&limit=1`);
+    const rows = await serverRequest(`/rest/v1/app_state?workspace_id=eq.${encodeURIComponent(serverWorkspaceId)}&select=state_version&limit=1`);
     const row = Array.isArray(rows) ? rows[0] : null;
-    supabaseStateVersion = row ? Number(row.state_version) || 0 : null;
+    serverStateVersion = row ? Number(row.state_version) || 0 : null;
   } catch { /* növbəti yükləmədə düzələcək */ }
 }
 
@@ -5871,7 +5871,7 @@ function authHeaders(extraHeaders = {}) {
 }
 
 function scheduleBackendSave() {
-  scheduleSupabaseSave();
+  scheduleServerSave();
   if (!backendSyncReady || !canUseBackend()) return;
   clearTimeout(backendSaveTimer);
   backendSaveTimer = setTimeout(() => {
@@ -6042,9 +6042,9 @@ function downloadText(filename, body, type = "text/plain;charset=utf-8") {
 
 async function fetchAuditLogs() {
   try {
-    if (await supabaseFetchAuditLogs()) return;
+    if (await serverFetchAuditLogs()) return;
   } catch (error) {
-    console.warn("Supabase audit fetch failed", error);
+    console.warn("server audit fetch failed", error);
   }
   if (!canUseBackend() || (!isAdmin() && !isSuperAdmin())) return;
   try {
@@ -6059,9 +6059,9 @@ async function fetchAuditLogs() {
 
 async function fetchMailHistory() {
   try {
-    if (await supabaseFetchNotifications()) return;
+    if (await serverFetchNotifications()) return;
   } catch (error) {
-    console.warn("Supabase notification fetch failed", error);
+    console.warn("server notification fetch failed", error);
   }
   if (!canUseBackend() || (!isAdmin() && !isSuperAdmin())) return;
   try {
@@ -6463,7 +6463,7 @@ async function sendOnlineDeadlineEmail(alerts) {
     const alertLines = alerts.slice(0, 10).map(({ task, alert }) => `${alert.label}: ${task.name} (${getProject(task)}, ${task.end})`).join("\n");
     const payload = {
       type: "deadline-alerts",
-      workspaceId: supabaseWorkspaceId || "",
+      workspaceId: serverWorkspaceId || "",
       companyId: currentCompanyId(),
       recipients: appSettings.emailRecipients || "",
       subject: appSettings.mailSubjectTemplate || "Project Manager deadline alerts",
@@ -6476,8 +6476,8 @@ async function sendOnlineDeadlineEmail(alerts) {
         end: task.end
       }))
     };
-    if (canUseSupabase() && supabaseSession?.access_token) {
-      await callSupabaseFunction(supabaseConfig().mailFunction, payload);
+    if (canUseServer() && serverSession?.access_token) {
+      await callServerFunction(serverConfig().mailFunction, payload);
       return;
     }
     if (!canUseBackend()) return;
@@ -6494,14 +6494,14 @@ async function sendOnlineDeadlineEmail(alerts) {
 async function sendOnlineTestMail() {
   const payload = {
     type: "test",
-    workspaceId: supabaseWorkspaceId || "",
+    workspaceId: serverWorkspaceId || "",
     companyId: currentCompanyId(),
     recipients: appSettings.emailRecipients || "",
     subject: mailSubjectTemplateInput.value.trim() || "Project Manager test email",
     text: testMailBodyInput.value.trim() || "Project Manager mail ayarları test edildi."
   };
-  if (canUseSupabase() && supabaseSession?.access_token) {
-    return callSupabaseFunction(supabaseConfig().mailFunction, payload);
+  if (canUseServer() && serverSession?.access_token) {
+    return callServerFunction(serverConfig().mailFunction, payload);
   }
   if (!canUseBackend()) return { skipped: true };
   const response = await fetch(backendUrl("/api/mail/test"), {
@@ -6581,13 +6581,13 @@ async function savePlatformState() {
 }
 
 // Admin başqa istifadəçinin parolunu dəyişir.
-// KRİTİK: online giriş Supabase auth (GoTrue) ilə yoxlanılır. Əvvəllər burada
+// KRİTİK: online giriş server auth (GoTrue) ilə yoxlanılır. Əvvəllər burada
 // yalnız self-hosted backend çağırılırdı; cloud-da o əlçatan olmadığı üçün
 // parol DƏYİŞMİRDİ — blob-dakı md5 yenilənirdi, istifadəçi isə girə bilmirdi.
-// İndi Supabase aktivdirsə parol MÜTLƏQ auth-da yenilənir.
+// İndi server aktivdirsə parol MÜTLƏQ auth-da yenilənir.
 async function changeBackendUserPassword(userId, password) {
-  if (supabaseSession?.access_token) {
-    return callSupabaseFunction("manage-user", { action: "set-password", profileId: userId, password });
+  if (serverSession?.access_token) {
+    return callServerFunction("manage-user", { action: "set-password", profileId: userId, password });
   }
   if (!canUseBackend()) return { skipped: true };
   const response = await fetch(backendUrl(`/api/users/${encodeURIComponent(userId)}/password`), {
@@ -6637,7 +6637,7 @@ function markVisibleNotificationsRead() {
       changed = true;
     }
   });
-  if (changed) saveNotifications(); // badge yenilənir + Supabase sync
+  if (changed) saveNotifications(); // badge yenilənir + server sync
 }
 
 function closeNotificationPanel() {
@@ -6746,8 +6746,8 @@ form.addEventListener("submit", async (event) => {
 
   rescheduleDependentTasks(task);
   saveTasks();
-  if (supabaseSession?.access_token && supabaseWorkspaceId) {
-    await flushSupabaseSave().catch((error) => console.warn("Supabase save failed", error));
+  if (serverSession?.access_token && serverWorkspaceId) {
+    await flushServerSave().catch((error) => console.warn("server save failed", error));
   }
   if (existingIndex >= 0) notifyTaskChange(existingTask, task);
   // Yeni təyinat → istifadəçiyə bildiriş (admin/manager taskı ona həvalə edəndə).
@@ -6807,8 +6807,8 @@ async function submitTaskComment(event) {
   input.value = "";
   if (attachmentInput) attachmentInput.value = "";
   saveTasks();
-  if (supabaseSession?.access_token && supabaseWorkspaceId) {
-    await flushSupabaseSave().catch((error) => console.warn("Supabase save failed", error));
+  if (serverSession?.access_token && serverWorkspaceId) {
+    await flushServerSave().catch((error) => console.warn("server save failed", error));
   }
   // Task detal modalı açıqdırsa, şərh siyahısını təzələ
   if (taskDetailModal && taskDetailModal.getAttribute("aria-hidden") === "false" && typeof openTaskDetail === "function") {
@@ -7519,7 +7519,7 @@ document.querySelector("#teamsGrid")?.addEventListener("click", (event) => {
 });
 
 // Komanda/istifadəçi yaratma admin paneldə ARTIQ tam funksionaldır (validasiya,
-// rol seçimi, Supabase inteqrasiyası). Burada ikinci forma qurmuruq — eyni datanı
+// rol seçimi, server inteqrasiyası). Burada ikinci forma qurmuruq — eyni datanı
 // iki yerdən idarə etmək buq mənbəyidir. Mövcud openAdminSection() ilə həmin
 // bölməni açırıq və qayıdanda siyahını yeniləyirik.
 function openAdminSectionForTeams(key) {
@@ -7535,7 +7535,7 @@ refreshAuditLogsButton?.addEventListener("click", fetchAuditLogs);
 refreshMailHistoryButton?.addEventListener("click", fetchMailHistory);
 document.querySelector("#auditFilter")?.addEventListener("input", renderActivityLists);
 refreshPlatformCompaniesButton?.addEventListener("click", () => {
-  if (canUseSupabase() && isSuperAdmin()) {
+  if (canUseServer() && isSuperAdmin()) {
     _platformCompaniesLoaded = false;
     refreshPlatformCompanies();
     refreshPlatformApprovalQueue().then(renderPlatformApprovalQueue);
@@ -7552,11 +7552,11 @@ platformCompanyGrid?.addEventListener("click", async (event) => {
   if (!btn) return;
   const workspaceId = btn.dataset.companyOffboard;
   const name = btn.dataset.name || "şirkət";
-  if (!workspaceId || !canUseSupabase()) return;
+  if (!workspaceId || !canUseServer()) return;
   if (!confirm(`"${name}" şirkətini offboard etmək (arxivləmək)? İstifadəçilərin data-ya çıxışı dayanacaq. Geri qaytarmaq üçün deleted_at sıfırlanmalıdır.`)) return;
   btn.disabled = true;
   try {
-    await supabaseRequest(`/rest/v1/workspaces?id=eq.${encodeURIComponent(workspaceId)}`, {
+    await serverRequest(`/rest/v1/workspaces?id=eq.${encodeURIComponent(workspaceId)}`, {
       method: "PATCH",
       body: JSON.stringify({ deleted_at: new Date().toISOString(), status: "disabled" })
     });
@@ -7796,8 +7796,8 @@ document.querySelector("#heroRegisterBtn")?.addEventListener("click", (e) => { e
 document.querySelector("#authBackBtn")?.addEventListener("click", closeAuthPanel);
 
 // ── Password reset ────────────────────────────────────────────────────────
-async function supabaseResetPassword(email) {
-  const cfg = supabaseConfig();
+async function serverResetPassword(email) {
+  const cfg = serverConfig();
   if (!cfg) return false;
   // redirect_to: recovery email-dəki link app-ə qayıtsın → openRecoveryPasswordModal açılsın.
   const redirect = encodeURIComponent(cfg.redirectTo);
@@ -7809,7 +7809,7 @@ async function supabaseResetPassword(email) {
     });
     return r.ok;
   } catch (err) {
-    console.error("supabaseResetPassword:", err);
+    console.error("serverResetPassword:", err);
     return false;
   }
 }
@@ -7832,7 +7832,7 @@ document.querySelector("#resetPasswordForm")?.addEventListener("submit", async (
   const msgEl = document.querySelector("#resetMsg");
   msgEl.style.color = "var(--muted)";
   msgEl.textContent = "…";
-  const ok = await supabaseResetPassword(email);
+  const ok = await serverResetPassword(email);
   if (ok) {
     msgEl.style.color = "var(--teal)";
     msgEl.textContent = text("resetPasswordSent");
@@ -7845,10 +7845,10 @@ document.querySelector("#resetPasswordForm")?.addEventListener("submit", async (
 // ── Öz parolunu dəyiş (self-service) ────────────────────────────────────────
 // GoTrue: daxil olmuş (və ya recovery sessiyalı) istifadəçi öz parolunu sessiya
 // token-i ilə dəyişir. Current parol tələb olunmur — GoTrue sessiya ilə təsdiq edir.
-async function supabaseUpdateOwnPassword(newPassword) {
-  const cfg = supabaseConfig();
-  if (!cfg) throw new Error("Supabase konfiqurasiyası yoxdur");
-  const token = supabaseSession?.access_token;
+async function serverUpdateOwnPassword(newPassword) {
+  const cfg = serverConfig();
+  if (!cfg) throw new Error("server konfiqurasiyası yoxdur");
+  const token = serverSession?.access_token;
   if (!token) throw new Error("Sessiya yoxdur — yenidən daxil olun");
   const r = await fetch(`${cfg.url}/auth/v1/user`, {
     method: "PUT",
@@ -7876,7 +7876,7 @@ document.querySelector("#saveOwnPassword")?.addEventListener("click", async () =
   if (err) { setStatus("var(--danger)", err); return; }
   setStatus("var(--muted)", "…");
   try {
-    await supabaseUpdateOwnPassword(pw1);
+    await serverUpdateOwnPassword(pw1);
     setStatus("var(--teal)", text("passwordChanged"));
     document.querySelector("#ownNewPassword").value = "";
     document.querySelector("#ownNewPassword2").value = "";
@@ -7904,7 +7904,7 @@ document.querySelector("#saveRecoveryPassword")?.addEventListener("click", async
   if (err) { setStatus("var(--danger)", err); return; }
   setStatus("var(--muted)", "…");
   try {
-    await supabaseUpdateOwnPassword(pw1);
+    await serverUpdateOwnPassword(pw1);
     const modal = document.querySelector("#recoveryPasswordModal");
     if (modal) { modal.classList.remove("open"); modal.setAttribute("aria-hidden", "true"); }
     if (typeof showToast === "function") showToast(text("passwordChanged"));
@@ -7934,10 +7934,10 @@ loginForm.addEventListener("submit", async (event) => {
   const password = loginPassword.value;
   // Online rejimdə həm email, həm də istifadəçi adı ilə giriş dəstəklənir
   // (username → email çevrilməsi login-by-username edge function ilə).
-  if (canUseSupabase()) {
+  if (canUseServer()) {
     const endSplash = beginAuthSplash();
     try {
-      const user = await supabaseLoginWorkspace(username, password);
+      const user = await serverLoginWorkspace(username, password);
       if (user) {
         loginError.textContent = "";
         loginPassword.value = "";
@@ -7954,8 +7954,8 @@ loginForm.addEventListener("submit", async (event) => {
       return;
     }
   }
-  if (isSupabasePrimaryMode()) {
-    loginError.textContent = "Supabase login alınmadı. Dəyişikliklər online yadda qalması üçün email login vacibdir.";
+  if (isServerPrimaryMode()) {
+    loginError.textContent = "Serverə giriş alınmadı. Dəyişikliklərin online saxlanması üçün giriş vacibdir.";
     return;
   }
   const localUser = appState.users.find((item) => item.username === username && item.passwordHash === md5(password));
@@ -7998,7 +7998,7 @@ loginForm.addEventListener("submit", async (event) => {
 registerForm?.addEventListener("submit", async (event) => {
   event.preventDefault();
   // #6 Rate-limit: eyni brauzerdən çox tez-tez qeydiyyatın qarşısını al (60s cooldown).
-  // Server tərəfdə Supabase Auth-un öz signup rate-limiti də var.
+  // Server tərəfdə server Auth-un öz signup rate-limiti də var.
   const lastReg = Number(localStorage.getItem("pm-last-register") || 0);
   const waitMs = 60000 - (Date.now() - lastReg);
   if (waitMs > 0) {
@@ -8013,10 +8013,10 @@ registerForm?.addEventListener("submit", async (event) => {
   const fullName = registerFullNameInput.value.trim() || username;
   const email = registerEmailInput.value.trim();
   if (!companyName || !username || !password) return;
-  if (canUseSupabase() && email && password) {
+  if (canUseServer() && email && password) {
     try {
-      registerError.textContent = "Supabase qeydiyyatı yaradılır...";
-      await supabaseRegisterWorkspace({ companyName, subdomain, username, password, fullName, email });
+      registerError.textContent = "Qeydiyyat yaradılır...";
+      await serverRegisterWorkspace({ companyName, subdomain, username, password, fullName, email });
       registerError.textContent = "";
       if (registerSubdomainInput) registerSubdomainInput.value = "";
       registerPasswordInput.value = "";
@@ -8064,8 +8064,8 @@ registerForm?.addEventListener("submit", async (event) => {
   render();
 });
 
-document.querySelector("#googleLoginBtn")?.addEventListener("click", supabaseGoogleAuth);
-document.querySelector("#googleRegisterBtn")?.addEventListener("click", supabaseGoogleAuth);
+document.querySelector("#googleLoginBtn")?.addEventListener("click", serverGoogleAuth);
+document.querySelector("#googleRegisterBtn")?.addEventListener("click", serverGoogleAuth);
 
 registerCompanyInput?.addEventListener("input", () => {
   if (registerSubdomainInput && !registerSubdomainInput.value.trim()) {
@@ -8084,9 +8084,9 @@ registerSubdomainInput?.addEventListener("input", () => {
 
 logoutButton.addEventListener("click", async () => {
   disconnectSSE();
-  saveSupabaseSession(null);
-  supabaseWorkspaceId = "";
-  localStorage.removeItem(supabaseWorkspaceKey);
+  saveServerSession(null);
+  serverWorkspaceId = "";
+  localStorage.removeItem(serverWorkspaceKey);
   if (canUseBackend() && authToken) {
     fetch(backendUrl("/api/auth/logout"), { method: "POST", headers: authHeaders() }).catch(() => {});
   }
@@ -8576,19 +8576,19 @@ workflowStatusList.addEventListener("click", (event) => {
   render();
 });
 
-// Online rejimdə paneldən birbaşa hesab: real Supabase auth user (dərhal active,
+// Online rejimdə paneldən birbaşa hesab: real server auth user (dərhal active,
 // email+parol ilə girə bilir) + appState.users-ə əlavə (siyahıda görünsün).
 // Rol dəyişikliyini BAZAYA da yazır. Yalnız local blob-u yeniləmək kifayət
 // deyil: RLS `profiles.role`-a baxır, ona görə local admin ≠ DB admin olur və
 // həmin adamın bütün app_state yazıları 403 alıb səssizcə itir (əks halda isə
 // adminlikdən salınan adam DB-də admin qalır — təhlükəsizlik boşluğu).
 async function syncRoleToDatabase(userId, appRole) {
-  if (!teamSupabaseActive()) return true;
+  if (!teamServerActive()) return true;
   try {
-    await callSupabaseFunction("manage-user", { action: "set-role", profileId: userId, appRole });
+    await callServerFunction("manage-user", { action: "set-role", profileId: userId, appRole });
     return true;
   } catch (error) {
-    // Yalnız local istifadəçidirsə (Supabase profili yoxdur) 404 normaldır.
+    // Yalnız local istifadəçidirsə (server profili yoxdur) 404 normaldır.
     if (/tapılmadı|not found|404/i.test(String(error?.message || error))) return true;
     alert("Rol bazada yenilənmədi: " + (error?.message || error));
     return false;
@@ -8610,7 +8610,7 @@ async function onlineCreateUser() {
   addUserButton.disabled = true;
   addUserButton.textContent = text("inviteSending");
   try {
-    const res = await callSupabaseFunction("manage-user", { action: "create", email, password, username, fullName, role, appRole: role, position });
+    const res = await callServerFunction("manage-user", { action: "create", email, password, username, fullName, role, appRole: role, position });
     const newId = res?.userId || createId();
     const managedRoles = ["user", "contributor", "viewer"];
     const managerId = managedRoles.includes(role) ? (currentUser?.role === "manager" ? currentUser.id : appState.users.find((u) => u.role === "manager" && u.companyId === currentCompanyId())?.id || "") : "";
@@ -8644,12 +8644,12 @@ addUserButton.addEventListener("click", () => {
       return;
     }
   }
-  // Online (Supabase) rejim: real, girə bilən hesab yarat.
-  if (teamSupabaseActive()) { onlineCreateUser(); return; }
-  // Supabase əsas rejimdirsə, aşağıdakı lokal yol YALNIZ blob-da user yaradır —
+  // Online (server) rejim: real, girə bilən hesab yarat.
+  if (teamServerActive()) { onlineCreateUser(); return; }
+  // server əsas rejimdirsə, aşağıdakı lokal yol YALNIZ blob-da user yaradır —
   // auth hesabı olmadığı üçün həmin adam heç vaxt giriş edə bilmir. Səssiz
   // yaratmaqdansa səbəbi deyirik.
-  if (isSupabasePrimaryMode()) {
+  if (isServerPrimaryMode()) {
     alert("İstifadəçi yaradıla bilmədi: online sessiya yoxdur və ya sizdə admin hüququ yoxdur.\nYalnız lokal qeyd yaratmaq həmin şəxsin giriş edə bilməməsi deməkdir — ona görə dayandırıldı.");
     return;
   }
@@ -8700,20 +8700,20 @@ addUserButton.addEventListener("click", () => {
   }
 });
 
-// ── Komanda (Supabase) — dəvət + gözləyən üzvlərin təsdiqi ─────────────────
-function teamSupabaseActive() {
-  return isSupabasePrimaryMode() && Boolean(supabaseWorkspaceId) && ["admin", "super_admin"].includes(currentUser?.role);
+// ── Komanda (server) — dəvət + gözləyən üzvlərin təsdiqi ─────────────────
+function teamServerActive() {
+  return isServerPrimaryMode() && Boolean(serverWorkspaceId) && ["admin", "super_admin"].includes(currentUser?.role);
 }
 
-function renderTeamSupabasePanels() {
+function renderTeamServerPanels() {
   const inviteCard = document.querySelector("#teamInviteCard");
   const pendingCard = document.querySelector("#pendingMembersCard");
   if (!inviteCard || !pendingCard) return;
-  const active = teamSupabaseActive();
+  const active = teamServerActive();
   inviteCard.hidden = !active;
   pendingCard.hidden = !active;
   // Kart admin panelindədir: hər render()-də yox, yalnız panel açıq olanda yüklə
-  // (əks halda hər state dəyişikliyi Supabase-ə artıq profiles sorğusu göndərirdi).
+  // (əks halda hər state dəyişikliyi server-ə artıq profiles sorğusu göndərirdi).
   if (active && adminModal.classList.contains("open")) loadPendingMembers();
 }
 
@@ -8722,7 +8722,7 @@ async function loadPendingMembers() {
   const countEl = document.querySelector("#pendingCount");
   if (!listEl) return;
   try {
-    const rows = await supabaseRequest(`/rest/v1/profiles?workspace_id=eq.${encodeURIComponent(supabaseWorkspaceId)}&status=in.(pending,invited)&select=id,username,full_name,email,role,status&order=created_at.desc`);
+    const rows = await serverRequest(`/rest/v1/profiles?workspace_id=eq.${encodeURIComponent(serverWorkspaceId)}&status=in.(pending,invited)&select=id,username,full_name,email,role,status&order=created_at.desc`);
     const members = Array.isArray(rows) ? rows : [];
     if (countEl) countEl.textContent = members.length;
     if (!members.length) {
@@ -8752,7 +8752,7 @@ async function loadPendingMembers() {
 }
 
 document.querySelector("#inviteMemberBtn")?.addEventListener("click", async () => {
-  if (!teamSupabaseActive()) return;
+  if (!teamServerActive()) return;
   const emailEl = document.querySelector("#inviteEmail");
   const fullNameEl = document.querySelector("#inviteFullName");
   const roleEl = document.querySelector("#inviteRole");
@@ -8766,8 +8766,8 @@ document.querySelector("#inviteMemberBtn")?.addEventListener("click", async () =
   btn.disabled = true;
   btn.textContent = text("inviteSending");
   try {
-    const cfg = supabaseConfig();
-    const res = await callSupabaseFunction("manage-user", { action: "invite", email, username, fullName, role, redirectTo: cfg?.redirectTo });
+    const cfg = serverConfig();
+    const res = await callServerFunction("manage-user", { action: "invite", email, username, fullName, role, redirectTo: cfg?.redirectTo });
     const linkField = document.querySelector("#inviteLinkField");
     const resultBox = document.querySelector("#inviteResult");
     if (res?.inviteLink && linkField && resultBox) {
@@ -8803,7 +8803,7 @@ document.querySelector("#copyInviteLink")?.addEventListener("click", async () =>
 
 document.querySelector("#pendingMembersList")?.addEventListener("click", async (event) => {
   const button = event.target.closest("button[data-member-action]");
-  if (!button || !teamSupabaseActive()) return;
+  if (!button || !teamServerActive()) return;
   const id = button.dataset.id;
   const action = button.dataset.memberAction;
   // Uğurdan sonra sətri dərhal DOM-dan sil (PostgREST replica read-lag-a görə
@@ -8819,7 +8819,7 @@ document.querySelector("#pendingMembersList")?.addEventListener("click", async (
     if (!confirm(text("rejectConfirm"))) return;
     button.disabled = true;
     try {
-      await callSupabaseFunction("manage-user", { action: "reject", profileId: id });
+      await callServerFunction("manage-user", { action: "reject", profileId: id });
       recordAudit("user.rejected", "user", id, "");
       dropRow();
       setTimeout(loadPendingMembers, 1200);
@@ -8831,7 +8831,7 @@ document.querySelector("#pendingMembersList")?.addEventListener("click", async (
     const role = roleSel?.value || "user";
     button.disabled = true;
     try {
-      await callSupabaseFunction("manage-user", { action: "approve", profileId: id, role });
+      await callServerFunction("manage-user", { action: "approve", profileId: id, role });
       recordAudit("user.approved", "user", id, role);
       dropRow();
       setTimeout(loadPendingMembers, 1200);
@@ -8906,11 +8906,11 @@ userList.addEventListener("click", async (event) => {
     const target = appState.users.find((u) => u.id === delId);
     if (target?.role === "super_admin" || delId === currentUser?.id) return;
     if (!confirm(`“${target?.profile?.fullName || target?.username || delId}” həm siyahıdan, həm də bazadan (login hesabı) silinsin?`)) return;
-    // Online rejim: real Supabase auth user + profili də sil (yoxsa email bazada qalır).
-    if (teamSupabaseActive()) {
+    // Online rejim: real server auth user + profili də sil (yoxsa email bazada qalır).
+    if (teamServerActive()) {
       button.disabled = true;
       try {
-        await callSupabaseFunction("manage-user", { action: "reject", profileId: delId });
+        await callServerFunction("manage-user", { action: "reject", profileId: delId });
       } catch (err) {
         // Profil yoxdursa (yalnız local user) 404 → normaldır; başqa xətada dayan.
         if (!/tapılmadı|not found|404/i.test(String(err?.message || err))) {
@@ -9019,7 +9019,7 @@ platformApprovalQueue?.addEventListener("click", async (event) => {
   button.disabled = true;
   try {
     if (action === "approve") {
-      await supabaseRequest(`/rest/v1/workspaces?id=eq.${encodeURIComponent(workspaceId)}`, {
+      await serverRequest(`/rest/v1/workspaces?id=eq.${encodeURIComponent(workspaceId)}`, {
         method: "PATCH",
         body: JSON.stringify({
           approval_status: "active",
@@ -9030,7 +9030,7 @@ platformApprovalQueue?.addEventListener("click", async (event) => {
       recordAudit("workspace.approved", "company", item?.company_key || workspaceId, item?.name || "");
       // Onboarding bildirişi (best-effort — mail edge-function bunu emal edə bilər).
       try {
-        await supabaseRequest("/rest/v1/notifications", {
+        await serverRequest("/rest/v1/notifications", {
           method: "POST",
           body: JSON.stringify({
             workspace_id: workspaceId,
@@ -9045,7 +9045,7 @@ platformApprovalQueue?.addEventListener("click", async (event) => {
       // Real email (Resend edge-function; RESEND_API_KEY yoxdursa gracefully skip olunur).
       if (item?.ownerEmail) {
         try {
-          await callSupabaseFunction(supabaseConfig().mailFunction, {
+          await callServerFunction(serverConfig().mailFunction, {
             type: "onboarding",
             workspaceId,
             recipients: item.ownerEmail,
@@ -9058,7 +9058,7 @@ platformApprovalQueue?.addEventListener("click", async (event) => {
     } else if (action === "reject") {
       const raw = prompt("Rədd səbəbi:", "");
       if (raw === null) { button.disabled = false; return; }
-      await supabaseRequest(`/rest/v1/workspaces?id=eq.${encodeURIComponent(workspaceId)}`, {
+      await serverRequest(`/rest/v1/workspaces?id=eq.${encodeURIComponent(workspaceId)}`, {
         method: "PATCH",
         body: JSON.stringify({ approval_status: "rejected", rejected_reason: raw.trim() })
       });
@@ -9092,17 +9092,17 @@ platformConsole?.addEventListener("click", async (event) => {
     };
     if (lifecycleButton.dataset.lifecycleAction === "activate") payload.status = "active";
     if (lifecycleButton.dataset.lifecycleAction === "suspend") payload.status = "suspended";
-    // Supabase rejimi: plan/status BAZAYA yazılmalıdır. Əvvəl yalnız köhnə Node
+    // server rejimi: plan/status BAZAYA yazılmalıdır. Əvvəl yalnız köhnə Node
     // backend-inə (updateBackendCompany) gedirdi; o əlçatmaz olduğu üçün catch
     // bloku yalnız lokal blob-u yeniləyirdi və "pro" növbəti girişdə yenidən
     // "standard" görünürdü (workspaces.plan heç vaxt dəyişmirdi).
-    if (isSupabasePrimaryMode() && company.workspaceId) {
+    if (isServerPrimaryMode() && company.workspaceId) {
       const planLimits = { standard: 10, pro: 50, enterprise: 0 };
       const patch = { plan: payload.plan, max_users: planLimits[payload.plan] ?? 10 };
       if (payload.status === "active") patch.status = "active";
       if (payload.status === "suspended") patch.status = "disabled";
       try {
-        await supabaseRequest(`/rest/v1/workspaces?id=eq.${encodeURIComponent(company.workspaceId)}`, {
+        await serverRequest(`/rest/v1/workspaces?id=eq.${encodeURIComponent(company.workspaceId)}`, {
           method: "PATCH",
           body: JSON.stringify(patch)
         });
@@ -9320,8 +9320,8 @@ managedFileList.addEventListener("click", async (event) => {
   const button = event.target.closest("button[data-file-action]");
   if (!button || !isAdmin()) return;
   const file = appState.managedFiles.find((item) => item.id === button.dataset.id);
-  if (file?.storageProvider === "supabase") {
-    deleteSupabaseObject(file.storagePath).catch((error) => console.warn("Supabase file delete failed", error));
+  if (["server", "supabase"].includes(file?.storageProvider)) { // "supabase": köhnə datadakı fayllar
+    deleteServerObject(file.storagePath).catch((error) => console.warn("server file delete failed", error));
   }
   appState.managedFiles = appState.managedFiles.filter((file) => file.id !== button.dataset.id);
   saveResources();
@@ -9551,12 +9551,12 @@ quickManagerSaveBtn?.addEventListener("click", async () => {
   // auth hesabı olmadığı üçün belə istifadəçi HEÇ VAXT giriş edə bilmirdi.
   // Online rejimdə admin panelindəki ilə eyni yolla real hesab yaradılır.
   let newId = createId();
-  if (teamSupabaseActive()) {
+  if (teamServerActive()) {
     if (!email) { alert("Online rejimdə email tələb olunur — istifadəçi bu email ilə giriş edəcək."); quickManagerEmailInput?.focus(); return; }
     if (password.length < 6) { alert("Parol ən azı 6 simvol olmalıdır."); return; }
     quickManagerSaveBtn.disabled = true;
     try {
-      const res = await callSupabaseFunction("manage-user", {
+      const res = await callServerFunction("manage-user", {
         action: "create", email, password, username, fullName: fullName || username,
         role, appRole: role, position: QUICK_ROLE_POSITIONS[role] || ""
       });
@@ -9567,14 +9567,14 @@ quickManagerSaveBtn?.addEventListener("click", async () => {
     } finally {
       quickManagerSaveBtn.disabled = false;
     }
-  } else if (isSupabasePrimaryMode()) {
+  } else if (isServerPrimaryMode()) {
     alert("İstifadəçi yaradıla bilmədi: online sessiya yoxdur və ya admin hüququnuz yoxdur.\nLokal qeyd yaratmaq həmin şəxsin giriş edə bilməməsi deməkdir — ona görə dayandırıldı.");
     return;
   }
   const newUser = normalizeUser({
     id: newId,
     username,
-    passwordHash: teamSupabaseActive() ? "" : md5(password),
+    passwordHash: teamServerActive() ? "" : md5(password),
     role,
     managerId: role === "user" ? (currentUser?.role === "manager" ? currentUser.id : "") : "",
     companyId,
@@ -9599,7 +9599,7 @@ quickManagerSaveBtn?.addEventListener("click", async () => {
   quickManagerPasswordInput.value = "";
   if (quickManagerEmailInput) quickManagerEmailInput.value = "";
   if (quickManagerRoleInput) quickManagerRoleInput.value = "manager";
-  if (typeof showToast === "function" && teamSupabaseActive()) {
+  if (typeof showToast === "function" && teamServerActive()) {
     showToast(`${username} yaradıldı — ${email} + parol ilə girə bilər.`);
   }
 });
@@ -9987,10 +9987,10 @@ clearDone.addEventListener("click", () => {
 async function bootApp() {
   try {
     if (window.location?.hash?.includes("access_token=")) {
-      await handleSupabaseAuthRedirect();
-    } else if (isSupabasePrimaryMode() && loadSupabaseSession()?.access_token) {
-      // Always attempt session restore; resumeSupabaseSession handles token refresh internally
-      await resumeSupabaseSession().catch((error) => console.warn("Supabase resume failed", error));
+      await handleServerAuthRedirect();
+    } else if (isServerPrimaryMode() && loadServerSession()?.access_token) {
+      // Always attempt session restore; resumeServerSession handles token refresh internally
+      await resumeServerSession().catch((error) => console.warn("server resume failed", error));
     }
   } finally {
     render();
@@ -10136,10 +10136,10 @@ const snapshotEmptyMarkup = '<em style="color:var(--muted);font-size:.83rem">Sna
 let snapshotRows = [];
 
 async function fetchServerSnapshots() {
-  if (!supabaseSession?.access_token || !supabaseWorkspaceId) return null;
+  if (!serverSession?.access_token || !serverWorkspaceId) return null;
   try {
-    const rows = await supabaseRequest(
-      `/rest/v1/app_state_history?workspace_id=eq.${encodeURIComponent(supabaseWorkspaceId)}` +
+    const rows = await serverRequest(
+      `/rest/v1/app_state_history?workspace_id=eq.${encodeURIComponent(serverWorkspaceId)}` +
       `&select=id,archived_at,task_count,project_count,user_count&order=id.desc&limit=200`
     );
     return Array.isArray(rows) ? rows : null;
@@ -10150,13 +10150,13 @@ async function fetchServerSnapshots() {
 }
 
 async function restoreServerSnapshot(id) {
-  const rows = await supabaseRequest(
+  const rows = await serverRequest(
     `/rest/v1/app_state_history?id=eq.${encodeURIComponent(id)}&select=state_json&limit=1`
   );
   const state = Array.isArray(rows) ? rows[0]?.state_json : null;
   if (!state) throw new Error("Versiya oxunmadı");
   importBackup(state);
-  await flushSupabaseSave();
+  await flushServerSave();
   render();
 }
 
@@ -10210,7 +10210,7 @@ document.querySelector("#snapshotList")?.addEventListener("click", async (event)
       const snap = listAutoSnapshots()[row.id];
       if (!snap?.payload) throw new Error("Lokal nüsxə tapılmadı");
       importBackup(snap.payload);
-      await flushSupabaseSave();
+      await flushServerSave();
       render();
     }
     showToast("✅ Bərpa edildi");

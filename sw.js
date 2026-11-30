@@ -1,7 +1,7 @@
 // Project Manager — Service Worker
 // Strategy: Cache-first for static assets, network-only for API calls
 
-const CACHE = "pm-v270";
+const CACHE = "pm-v272";
 const STATIC = [
   "./",
   "./index.html",
@@ -32,9 +32,8 @@ self.addEventListener("fetch", (e) => {
   // Network-only: own backend API (same origin) — never cached.
   if (url.origin === self.location.origin && /^\/(auth|rest|storage|functions|realtime)\/v1\/|^\/health$/.test(url.pathname)) return;
 
-  // Network-only: Supabase, Telegram, Resend — always live
+  // Network-only: Telegram, Resend — always live
   if (
-    url.hostname.includes("supabase.co") ||
     url.hostname.includes("telegram.org") ||
     url.hostname.includes("resend.com")
   ) return;

@@ -3921,9 +3921,9 @@ form {
   .new-user-fields { grid-template-columns: 1fr; }
 }
 
-/* ── Komanda (Supabase) — dəvət + gözləyən üzvlər ── */
-.team-supabase { border-style: dashed; }
-.team-supabase-hint {
+/* ── Komanda (server) — dəvət + gözləyən üzvlər ── */
+.team-server { border-style: dashed; }
+.team-server-hint {
   margin: -6px 0 0;
   font-size: 0.78rem;
   color: var(--muted);
@@ -8940,7 +8940,7 @@ body.dark-mode .platform-section {
 /* 5) Yardımçı/sönük mətn — panel üstündə oxunaqlı qalsın. */
 body.dark-mode .empty,
 body.dark-mode .empty-hint,
-body.dark-mode .team-supabase-hint,
+body.dark-mode .team-server-hint,
 body.dark-mode small,
 body.dark-mode .pm-chat-hint,
 body.dark-mode .pm-msg-who {

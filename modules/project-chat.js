@@ -2,8 +2,8 @@
 // İki rejim: 📁 layihə (qrupa/hamıya) və 👤 birbaşa (istifadəçiyə private).
 // Şirkət (workspace) daxilində — RLS: group=workspace, DM=yalnız sender/recipient.
 // Klassik <script>, script.js-dən əvvəl yüklənir → paylaşılan global scope.
-// Runtime globalları: supabaseConfig, supabaseRequest, supabaseSession, supabaseWorkspaceId,
-//   currentUser, appState, escapeHtml, text, visibleProjects, showToast, window.supabase.
+// Runtime globalları: serverConfig, serverRequest, serverSession, serverWorkspaceId,
+//   currentUser, appState, escapeHtml, text, visibleProjects, showToast, window.server.
 
 /* eslint-disable no-unused-vars */
 
@@ -18,7 +18,7 @@ const pmChat = {
 };
 
 function pmChatCanUse() {
-  return Boolean(supabaseConfig() && supabaseSession?.access_token && supabaseWorkspaceId && currentUser);
+  return Boolean(serverConfig() && serverSession?.access_token && serverWorkspaceId && currentUser);
 }
 
 // Şirkət daxili siyahılar
@@ -199,7 +199,7 @@ function selectChannel(key) {
 }
 
 function msgQueryFor(key) {
-  const ws = encodeURIComponent(supabaseWorkspaceId);
+  const ws = encodeURIComponent(serverWorkspaceId);
   const cols = "select=id,sender_id,sender_name,body,created_at,recipient_id,project_id&order=created_at.asc&limit=200";
   if (key.startsWith("project:")) {
     return `/rest/v1/project_messages?workspace_id=eq.${ws}&project_id=eq.${encodeURIComponent(key.slice(8))}&recipient_id=is.null&${cols}`;
@@ -253,7 +253,7 @@ async function refreshMessages() {
   const key = pmChat.channelKey;
   if (!key || !pmChatCanUse()) return;
   try {
-    const rows = await supabaseRequest(msgQueryFor(key));
+    const rows = await serverRequest(msgQueryFor(key));
     if (Array.isArray(rows)) paintMessages(rows);
   } catch (err) {
     console.warn("chat load", err);
@@ -272,7 +272,7 @@ async function onChatSubmit(event) {
   input.value = "";
   input.style.height = "auto";
   const row = {
-    workspace_id: supabaseWorkspaceId,
+    workspace_id: serverWorkspaceId,
     sender_id: currentUser.id,
     sender_name: currentUser?.profile?.fullName || currentUser?.username || "—",
     body,
@@ -280,7 +280,7 @@ async function onChatSubmit(event) {
     recipient_id: key.startsWith("dm:") ? key.slice(3) : null
   };
   try {
-    const res = await supabaseRequest("/rest/v1/project_messages", {
+    const res = await serverRequest("/rest/v1/project_messages", {
       method: "POST",
       headers: { Prefer: "return=representation" },
       body: JSON.stringify(row)
@@ -296,7 +296,7 @@ async function onChatSubmit(event) {
 // ── Realtime (workspace-wide, klient tərəfdə kanal/oxunmamış filtri) ────────
 function ensureRealtime() {
   if (pmChat.rtChannel || !window.pmRealtime) return;
-  const workspaceId = supabaseWorkspaceId;
+  const workspaceId = serverWorkspaceId;
   pmChat.rtChannel = window.pmRealtime.subscribe("project_messages", (m) => {
     if (m?.workspace_id === workspaceId) onRealtimeInsert(m);
   });
