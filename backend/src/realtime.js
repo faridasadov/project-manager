@@ -68,6 +68,10 @@ async function listen() {
   });
 }
 
+export function closeRealtime() {
+  for (const socket of clients) socket.terminate();
+}
+
 export function attachRealtime(server) {
   const wss = new WebSocketServer({ server, path: "/realtime/v1/ws", maxPayload: 64 * 1024 });
   wss.on("connection", (socket) => {

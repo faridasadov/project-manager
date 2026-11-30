@@ -8,7 +8,7 @@ import { query } from "./db.js";
 import { startScheduler } from "./digests.js";
 import { handleFunctions } from "./functions.js";
 import { HttpError, sendError, sendJson } from "./http-util.js";
-import { attachRealtime } from "./realtime.js";
+import { attachRealtime, closeRealtime } from "./realtime.js";
 import { handleRest } from "./rest.js";
 import { handleStorage } from "./storage.js";
 
@@ -49,6 +49,13 @@ server.listen(config.port, "127.0.0.1", () => {
   console.log(`[pm-backend] listening on 127.0.0.1:${config.port} (mail ${config.mailEnabled ? "on" : "off"})`);
 });
 
+const SHUTDOWN_GRACE_MS = 3000;
 for (const signal of ["SIGTERM", "SIGINT"]) {
-  process.on(signal, () => server.close(() => process.exit(0)));
+  process.on(signal, () => {
+    // Open WebSockets / keep-alive sockets would otherwise block shutdown.
+    server.close(() => process.exit(0));
+    closeRealtime();
+    server.closeAllConnections();
+    setTimeout(() => process.exit(0), SHUTDOWN_GRACE_MS).unref();
+  });
 }
