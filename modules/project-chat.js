@@ -295,30 +295,15 @@ async function onChatSubmit(event) {
 
 // ── Realtime (workspace-wide, klient tərəfdə kanal/oxunmamış filtri) ────────
 function ensureRealtime() {
-  if (pmChat.rtChannel) return;
-  const cfg = supabaseConfig();
-  if (!cfg || !window.supabase?.createClient) return;
-  try {
-    if (!pmChat.rtClient) {
-      pmChat.rtClient = window.supabase.createClient(cfg.url, cfg.anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
-      pmChat.rtClient.realtime.setAuth(supabaseSession.access_token);
-    }
-    pmChat.rtChannel = pmChat.rtClient
-      .channel(`pm-chat-ws-${supabaseWorkspaceId}`)
-      .on("postgres_changes", {
-        event: "INSERT", schema: "public", table: "project_messages",
-        filter: `workspace_id=eq.${supabaseWorkspaceId}`
-      }, (payload) => onRealtimeInsert(payload.new))
-      .subscribe();
-  } catch (err) {
-    console.warn("chat realtime", err);
-  }
+  if (pmChat.rtChannel || !window.pmRealtime) return;
+  const workspaceId = supabaseWorkspaceId;
+  pmChat.rtChannel = window.pmRealtime.subscribe("project_messages", (m) => {
+    if (m?.workspace_id === workspaceId) onRealtimeInsert(m);
+  });
 }
 
 function teardownRealtime() {
-  try {
-    if (pmChat.rtChannel && pmChat.rtClient) pmChat.rtClient.removeChannel(pmChat.rtChannel);
-  } catch { /* noop */ }
+  try { pmChat.rtChannel?.(); } catch { /* noop */ }
   pmChat.rtChannel = null;
 }
 

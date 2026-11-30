@@ -5314,58 +5314,26 @@ async function supabaseLoginWorkspace(email, password) {
 
 // ── Supabase Realtime — live workspace sync ──────────────────────────────
 // ── Supabase Realtime via official JS client (@supabase/supabase-js v2) ──
-let _supabaseClient = null;
-let _realtimeChannel = null;
+let _realtimeUnsubscribe = null;
 
-function getSupabaseClient() {
-  if (_supabaseClient) return _supabaseClient;
-  const cfg = supabaseConfig();
-  if (!cfg || typeof supabase === "undefined") return null;
-  _supabaseClient = supabase.createClient(cfg.url, cfg.anonKey, {
-    auth: { persistSession: false },
-    realtime: { params: { eventsPerSecond: 2 } }
-  });
-  return _supabaseClient;
-}
-
+// Live app_state updates from the own backend (modules/realtime-client.js).
 function supabaseRealtimeConnect(workspaceId) {
   setTimeout(refreshDeadlineBell, 1500); // (15) girişdən sonra deadline bildirişləri
-  if (!canUseSupabase() || !workspaceId) return;
-  const client = getSupabaseClient();
-  if (!client) return;
-
-  // Set auth token so Realtime respects RLS
-  if (supabaseSession?.access_token) {
-    client.realtime.setAuth(supabaseSession.access_token);
-  }
-
-  // Remove previous subscription
-  if (_realtimeChannel) { client.removeChannel(_realtimeChannel); _realtimeChannel = null; }
-
-  _realtimeChannel = client
-    .channel("pm-workspace-" + workspaceId)
-    .on("postgres_changes", {
-      event: "UPDATE",
-      schema: "public",
-      table: "app_state",
-      filter: `workspace_id=eq.${workspaceId}`
-    }, (payload) => {
-      const record = payload.new;
-      if (!record?.state_json?.tasks) return;
-      const remoteTs = record.state_json.meta?.savedAt || 0;
-      const localTs  = appData?.meta?.savedAt || 0;
-      if (remoteTs > localTs) {
-        // Realtime ilə gələn versiyanı da qeyd et, yoxsa optimistik kilid
-        // köhnə versiya nömrəsi ilə hər yazılışda konflikt verər.
-        if (record.state_version != null) supabaseStateVersion = Number(record.state_version) || 0;
-        importBackup(record.state_json);
-        render();
-        showToast(text("realtimeConnected") || "↺ Realtime sync");
-      }
-    })
-    .subscribe((status) => {
-      if (status === "SUBSCRIBED") console.log("Realtime: subscribed to workspace", workspaceId);
-    });
+  if (!canUseSupabase() || !workspaceId || !window.pmRealtime) return;
+  if (_realtimeUnsubscribe) { _realtimeUnsubscribe(); _realtimeUnsubscribe = null; }
+  _realtimeUnsubscribe = window.pmRealtime.subscribe("app_state", (record) => {
+    if (!record?.state_json?.tasks || record.workspace_id !== workspaceId) return;
+    const remoteTs = record.state_json.meta?.savedAt || 0;
+    const localTs  = appData?.meta?.savedAt || 0;
+    if (remoteTs > localTs) {
+      // Realtime ilə gələn versiyanı da qeyd et, yoxsa optimistik kilid
+      // köhnə versiya nömrəsi ilə hər yazılışda konflikt verər.
+      if (record.state_version != null) supabaseStateVersion = Number(record.state_version) || 0;
+      importBackup(record.state_json);
+      render();
+      showToast(text("realtimeConnected") || "↺ Realtime sync");
+    }
+  });
 }
 
 async function supabaseCompleteSession(session) {

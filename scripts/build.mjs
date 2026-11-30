@@ -27,6 +27,7 @@ export const BUNDLE_ORDER = [
   "modules/format.js",
   "modules/normalize.js",
   "modules/storage.js",
+  "modules/realtime-client.js",
   "modules/tenant.js",
   "modules/scope.js",
   "modules/dependencies.js",
