@@ -840,6 +840,7 @@ function projectCardMarkup(project) {
           ${lvAvatarGroup(managerNames)}
         </div>
         <div class="lv-actions">
+          <button class="lv-action lv-action-open" type="button" data-project-action="open" data-project="${name}">${lvIcon("arrowUpRight")}Detalları aç</button>
           ${canManageTasks() ? `<button class="lv-action" type="button" data-project-action="add-task" data-project="${name}">${lvIcon("plus")}${text("addTaskToProject")}</button>` : ""}
           ${canManageProjects() ? `<button class="lv-action" type="button" data-project-action="edit" data-project="${name}">${lvIcon("pencil")}${text("editProject")}</button>` : ""}
           ${nextGate && canApproveGovernance() ? `<button class="lv-action" type="button" data-project-action="approve-gate" data-gate="${escapeHtml(nextGate)}" data-project="${name}">${lvIcon("check")}${text("gatesWord")}: ${escapeHtml(gateLabel(nextGate))}</button>` : ""}

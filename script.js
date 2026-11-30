@@ -2652,6 +2652,69 @@ function renderCalendarDetails() {
   `).join("") : `<div class="empty">${text("noTaskOnDay")}</div>`;
 }
 
+// Telefon: həftəlik siyahı (Lovable təqvimi) — gün → "N task" + ilk 3 task.
+let calendarAgendaWeek = null;
+function calendarAgendaWeeks(days) {
+  if (!days.length) return [];
+  const offset = (new Date(days[0] + "T00:00:00").getDay() + 6) % 7;
+  const cells = [...Array(offset).fill(null), ...days];
+  while (cells.length % 7) cells.push(null);
+  const weeks = [];
+  for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
+  return weeks;
+}
+function calendarAgendaLabel(week) {
+  const real = week.filter(Boolean);
+  if (!real.length) return "";
+  const names = GANTT_MONTH_NAMES[currentLanguage]?.long;
+  const fmt = (iso) => {
+    const d = new Date(iso + "T00:00:00");
+    return { day: d.getDate(), month: names ? names[d.getMonth()] : d.toLocaleDateString(translations[currentLanguage].locale, { month: "long" }) };
+  };
+  const a = fmt(real[0]);
+  const b = fmt(real[real.length - 1]);
+  return a.month === b.month ? `${a.day}–${b.day} ${b.month}` : `${a.day} ${a.month} – ${b.day} ${b.month}`;
+}
+function renderCalendarAgenda(days) {
+  const host = document.querySelector("#calendarAgenda");
+  if (!host) return;
+  const weeks = calendarAgendaWeeks(days);
+  if (!weeks.length) { host.innerHTML = ""; return; }
+  const todayIso = todayIsoLocal();
+  if (calendarAgendaWeek === null || calendarAgendaWeek >= weeks.length) {
+    const idx = weeks.findIndex((w) => w.includes(todayIso));
+    calendarAgendaWeek = idx >= 0 ? idx : 0;
+  }
+  const week = weeks[calendarAgendaWeek];
+  const chevron = (d) => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+  const rows = week.map((date, index) => {
+    if (!date) return "";
+    const tasks = calendarTasksForDate(date);
+    return `<button type="button" class="cal-agenda-day ${date === todayIso ? "today" : ""}" data-agenda-day="${date}">
+      <span class="cal-agenda-badge"><small>${AZ_WEEKDAYS_SHORT_MON[index]}</small><strong>${Number(date.slice(-2))}</strong></span>
+      <span class="lv-min"><span class="cal-agenda-count">${tasks.length} task</span>${tasks.slice(0, 3).map((t) => `<span class="cal-agenda-task">${escapeHtml(t.name)}</span>`).join("")}</span>
+    </button>`;
+  }).join("");
+  host.innerHTML = `<div class="cal-agenda-nav">
+      <button type="button" data-agenda-week="-1" aria-label="Əvvəlki həftə" ${calendarAgendaWeek === 0 ? "disabled" : ""}>${chevron("m15 18-6-6 6-6")}</button>
+      <p>${escapeHtml(calendarAgendaLabel(week))}</p>
+      <button type="button" data-agenda-week="1" aria-label="Növbəti həftə" ${calendarAgendaWeek === weeks.length - 1 ? "disabled" : ""}>${chevron("m9 18 6-6-6-6")}</button>
+    </div>${rows}`;
+}
+document.querySelector("#calendarAgenda")?.addEventListener("click", (event) => {
+  const nav = event.target.closest("[data-agenda-week]");
+  if (nav) {
+    calendarAgendaWeek += Number(nav.dataset.agendaWeek);
+    renderCalendarAgenda(calendarDays());
+    return;
+  }
+  const day = event.target.closest("[data-agenda-day]");
+  if (day) {
+    selectedCalendarDay = day.dataset.agendaDay;
+    openCalendarDayDrawer(selectedCalendarDay);
+  }
+});
+
 function renderCalendar() {
   [calendarStart].forEach((input) => { if (input) input.value = calendarRange.start; });
   [calendarEnd].forEach((input) => { if (input) input.value = calendarRange.end; });
@@ -2667,6 +2730,7 @@ function renderCalendar() {
     leadBlanks = Array.from({ length: offset }).map(() => `<div class="calendar-day blank" aria-hidden="true"></div>`).join("");
   }
   calendarBoard.innerHTML = head + leadBlanks + renderCalendarMarkup(false);
+  renderCalendarAgenda(days);
   renderCalendarDetails();
   // update month label in dashboard nav (az üçün açıq ay adı, "M07" yox)
   if (dashCalMonthLabel && calendarRange.start) {
@@ -7642,6 +7706,8 @@ function handleCalendarClick(event) {
 // Hesabat, Admin). Panel düymələri əsl sidebar düymələrini klikləyir.
 const mobileMoreBtn = document.querySelector("#mobileMoreBtn");
 const mobileMoreSheet = document.querySelector("#mobileMoreSheet");
+// Aşağı menyunun backdrop-filter-i "fixed" paneli öz çərçivəsinə bağlayır → kökə köçür.
+if (mobileMoreSheet) document.body.appendChild(mobileMoreSheet);
 let mobileMoreItems = [];
 
 function closeMobileMore() {
@@ -7676,6 +7742,76 @@ mobileMoreSheet?.addEventListener("click", (event) => {
 
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape") closeMobileMore();
+});
+
+// "Daha çox" paneli: tema, dil, parametrlər, çıxış (topbar-da gizlənənlər).
+const MOBILE_SUN_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2m-7.07-14.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
+const MOBILE_MOON_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
+function syncMobileMoreExtras() {
+  const themeBtn = mobileMoreSheet?.querySelector("[data-more-theme]");
+  if (themeBtn) {
+    const isDark = appSettings.themeMode === "dark";
+    themeBtn.innerHTML = `${isDark ? MOBILE_SUN_ICON : MOBILE_MOON_ICON}${isDark ? "İşıqlı tema" : "Qaranlıq tema"}`;
+  }
+  const langBtn = mobileMoreSheet?.querySelector("[data-more-lang]");
+  if (langBtn) langBtn.textContent = (currentLanguage || "az").toUpperCase();
+}
+mobileMoreBtn?.addEventListener("click", syncMobileMoreExtras);
+mobileMoreSheet?.addEventListener("click", (event) => {
+  if (event.target.closest("[data-more-theme]")) {
+    if (themeToggle) {
+      themeToggle.checked = !themeToggle.checked;
+      themeToggle.dispatchEvent(new Event("change"));
+    }
+    syncMobileMoreExtras();
+  } else if (event.target.closest("[data-more-lang]")) {
+    const order = ["az", "ru", "en"];
+    if (languageSelect) {
+      languageSelect.value = order[(order.indexOf(languageSelect.value) + 1) % order.length];
+      languageSelect.dispatchEvent(new Event("change"));
+    }
+    syncMobileMoreExtras();
+  } else if (event.target.closest("[data-more-settings]")) {
+    closeMobileMore();
+    document.querySelector("#openPersonalSettings")?.click();
+  } else if (event.target.closest("[data-more-logout]")) {
+    closeMobileMore();
+    document.querySelector("#logoutButton")?.click();
+  }
+});
+
+// Topbar axtarış ikonu (mobil) → əmr/axtarış pəncərəsi.
+document.querySelector("#topSearchBtn")?.addEventListener("click", () => openDash27Command());
+
+// Aşağıdan açılan panellər: tutacaqdan aşağı sürüşdürəndə bağlanır.
+document.addEventListener("touchstart", (event) => {
+  const handle = event.target.closest?.(".phone-sheet-handle");
+  if (handle) handle._startY = event.touches[0]?.clientY ?? null;
+}, { passive: true });
+document.addEventListener("touchend", (event) => {
+  const handle = event.target.closest?.(".phone-sheet-handle");
+  if (!handle || handle._startY == null) return;
+  const endY = event.changedTouches[0]?.clientY;
+  if (endY != null && endY - handle._startY > 60) document.querySelector(handle.dataset.swipeClose)?.click();
+  handle._startY = null;
+}, { passive: true });
+
+// Admin / manager cədvəlləri telefonda kart görünür: hər xanaya başlığını etiket kimi yaz.
+function labelPhoneTables(root) {
+  root?.querySelectorAll("table").forEach((table) => {
+    const heads = [...table.querySelectorAll("thead th")].map((th) => th.textContent.trim());
+    if (!heads.length) return;
+    table.querySelectorAll("tbody tr").forEach((tr) => {
+      [...tr.children].forEach((td, i) => { if (heads[i] && !td.dataset.label) td.dataset.label = heads[i]; });
+    });
+  });
+}
+["#adminModal", "#managerPanelModal"].forEach((selector) => {
+  const root = document.querySelector(selector);
+  if (!root) return;
+  root.classList.add("admin-phone");
+  new MutationObserver(() => labelPhoneTables(root)).observe(root, { childList: true, subtree: true });
+  labelPhoneTables(root);
 });
 
 // Günün taskları paneli: taska klik → panel bağlanır, task detalı açılır.
@@ -10428,3 +10564,12 @@ if ("serviceWorker" in navigator) {
 
 // Welcome ekranının canvas fon animasiyası (modules/hero-signal-field.js).
 if (typeof initHeroSignalField === "function") initHeroSignalField();
+
+// Layihə "⋯" menyusu: kənara toxunanda bağlanır.
+document.addEventListener("click", (event) => {
+  if (event.target.closest("[data-project-more], .lv-project.show-actions .lv-actions")) return;
+  document.querySelectorAll(".lv-project.show-actions").forEach((card) => {
+    card.classList.remove("show-actions");
+    card.querySelector("[data-project-more]")?.setAttribute("aria-expanded", "false");
+  });
+});

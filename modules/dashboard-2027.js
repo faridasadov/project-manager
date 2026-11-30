@@ -456,10 +456,13 @@ function dash27AttentionMarkup(items, stats) {
   const action = `<div class="d27-chips">
     <span class="d27-chip destructive">${stats.overdue.length} gecikmiş</span>
     <span class="d27-chip warning">${stats.blocked.length} bloklanmış</span></div>`;
-  const shown = dash27State.showAllAttention ? items : items.slice(0, DASH27_ATTENTION_LIMIT);
+  // Telefonda (Lovable) ilk 5 göstərilir, düymə sayğacsız: "Hamısını göstər".
+  const phone = window.matchMedia?.("(max-width: 767px)").matches;
+  const limit = phone ? 5 : DASH27_ATTENTION_LIMIT;
+  const shown = dash27State.showAllAttention ? items : items.slice(0, limit);
   const more = items.length - shown.length;
-  const toggle = items.length > DASH27_ATTENTION_LIMIT
-    ? `<button type="button" class="d27-more" data-d27-more>${more ? `Hamısını göstər (+${more})` : "Daha az göstər"}</button>` : "";
+  const toggle = items.length > limit
+    ? `<button type="button" class="d27-more" data-d27-more>${more ? (phone ? "Hamısını göstər" : `Hamısını göstər (+${more})`) : "Daha az göstər"}</button>` : "";
   const body = items.length ? `<ul class="d27-att">${shown.map(({ task, kind, late }) => {
     const isLate = kind === "overdue";
     const who = task.projectResource || task.owner;
@@ -477,8 +480,8 @@ function dash27AttentionMarkup(items, stats) {
       </div>
       <div class="d27-att-actions">
         <span class="d27-att-owner">${dash27Avatar(who, 24)}<span>${escapeHtml(dash27PersonName(who) || "—")}</span></span>
-        <button type="button" class="d27-btn-outline" data-d27-open="${escapeHtml(task.id)}" aria-label="${escapeHtml(task.name)} — aç">Aç</button>
-        <button type="button" class="d27-btn-ghost" data-d27-date="${escapeHtml(task.id)}" aria-label="${escapeHtml(task.name)} — tarixi dəyiş">${dash27Icon("calendarClock")}Tarix dəyiş</button>
+        <button type="button" class="d27-btn-outline" data-d27-open="${escapeHtml(task.id)}" aria-label="${escapeHtml(task.name)} — aç" title="Aç"><span class="d27-eye" hidden>${lvIcon("eye")}</span><span class="action-label">Aç</span></button>
+        <button type="button" class="d27-btn-ghost" data-d27-date="${escapeHtml(task.id)}" aria-label="${escapeHtml(task.name)} — tarixi dəyiş" title="Tarix dəyiş">${dash27Icon("calendarClock")}<span class="action-label">Tarix dəyiş</span></button>
       </div></li>`;
   }).join("")}</ul>${toggle}` : `<div class="d27-empty">${dash27Icon("check")}Hər şey qaydasındadır — gecikən və ya bloklanmış task yoxdur.</div>`;
   return dash27Panel({ cls: "d27-col-8 d27-fill", title: "Diqqət tələb edir", subtitle: "Gecikən və bloklanmış tasklar — ən kritik yuxarıda", icon: "alert", action, body });
@@ -556,7 +559,9 @@ function dash27HealthMarkup(rows) {
     return `<th scope="col" class="${w}" aria-sort="${active ? (dir === "asc" ? "ascending" : "descending") : "none"}">
       <button type="button" data-d27-sort="${key}" class="${active ? "active" : ""}">${label}${active ? dash27Icon(dir === "asc" ? "arrowUp" : "arrowDown", "sort-on") : dash27Icon("arrowUpDown", "sort-off")}</button></th>`;
   }).join("");
-  const body = rows.length ? `<div class="d27-table-wrap"><table class="d27-table"><thead><tr>${head}</tr></thead><tbody>
+  const chips = `<div class="d27-sort-chips" role="group" aria-label="Portfeli sırala">${[["name", "Layihə"], ["progress", "İcra"], ["variance", "Cədvəl fərqi"], ["risks", "Risk"], ["ipma", "IPMA"]]
+    .map(([key, label]) => `<button type="button" data-d27-sort="${key}" aria-pressed="${dash27State.sortKey === key}">${label}</button>`).join("")}</div>`;
+  const body = rows.length ? `${chips}<div class="d27-table-wrap"><table class="d27-table"><thead><tr>${head}</tr></thead><tbody>
     ${dash27SortedHealth(rows).map((p) => {
       const risk = dash27AtRisk(p);
       const v = p.variance;
