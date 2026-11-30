@@ -88,9 +88,10 @@ async function refreshSession({ refresh_token: refreshToken }) {
 
 function safeRedirect(target) {
   const base = config.publicUrl;
+  const allowed = new Set([new URL(base).origin, ...config.extraRedirectOrigins]);
   try {
     const url = new URL(target || base);
-    return base && url.origin === new URL(base).origin ? url.toString().split("#")[0] : `${base}/`;
+    return allowed.has(url.origin) ? url.toString().split("#")[0] : `${base}/`;
   } catch {
     return `${base}/`;
   }

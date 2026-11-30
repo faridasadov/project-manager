@@ -14,6 +14,8 @@ export const config = {
   fileSigningKey: required("FILE_SIGNING_KEY"),
   filesDir: process.env.FILES_DIR || "/var/lib/pm/files",
   publicUrl: (process.env.PUBLIC_URL || "").replace(/\/+$/, ""),
+  // Extra origins allowed as auth redirect targets (e.g. an SSH-tunnel test URL).
+  extraRedirectOrigins: (process.env.EXTRA_REDIRECT_ORIGINS || "").split(",").map((s) => s.trim()).filter(Boolean),
   mailEnabled: process.env.MAIL_ENABLED === "true",
   accessTokenTtlSeconds: 3600,
   refreshTokenTtlDays: 30,
