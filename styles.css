@@ -10863,3 +10863,4 @@ body:not(.dark-mode) #appShell .novo-sidebar .sidebar-user-role { color: var(--d
   #ganttView .gantt-header > :first-child { position: sticky; left: 0; z-index: 7; background: var(--d-card); }
 }
 @media (max-width: 640px) { #ganttView #gantt :is(.gantt-project-row, .gantt-detail-row) .gantt-task-name { background: var(--d-card); } }
+[data-google-only][hidden] { display: none !important; }

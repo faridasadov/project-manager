@@ -6,6 +6,7 @@ import { config } from "./config.js";
 import { asService, query } from "./db.js";
 import { HttpError, bearerToken, clientIp, readJson, sendJson } from "./http-util.js";
 import { sendAccountMail } from "./mailer.js";
+import { googleAuthorizeUrl, googleCallback, googleEnabled } from "./oauth.js";
 import { randomToken, sha256, signAccessToken, verifyAccessToken } from "./tokens.js";
 
 const BCRYPT_COST = 12;
@@ -149,15 +150,39 @@ async function verifyLink(searchParams) {
     const session = await issueSession(client, accounts[0]);
     // Invited users have no password yet → open the same "set password" dialog as recovery.
     const type = link.kind === "invite" ? "recovery" : link.kind;
-    const hash = new URLSearchParams({
-      access_token: session.access_token,
-      refresh_token: session.refresh_token,
-      expires_at: String(session.expires_at),
-      expires_in: String(session.expires_in),
-      token_type: "bearer",
-      type
-    });
-    return { location: `${redirect}#${hash}` };
+    return { location: `${redirect}#${sessionHash(session, type)}` };
+  });
+}
+
+function sessionHash(session, type) {
+  return new URLSearchParams({
+    access_token: session.access_token,
+    refresh_token: session.refresh_token,
+    expires_at: String(session.expires_at),
+    expires_in: String(session.expires_in),
+    token_type: "bearer",
+    type
+  });
+}
+
+// Google sign-in: existing account by email, or a new confirmed account
+// without a password (the app then asks for a company / join request).
+async function finishGoogleLogin(searchParams) {
+  const result = await googleCallback(searchParams);
+  const redirect = safeRedirect(result.redirectTo);
+  if (result.error) return `${redirect}#error=access_denied&error_description=${encodeURIComponent(result.error)}`;
+  return asService(async (client) => {
+    let { rows } = await client.query("select * from accounts where lower(email) = $1", [result.email]);
+    if (!rows[0]) {
+      ({ rows } = await client.query(
+        "insert into accounts (email, email_confirmed_at, user_meta) values ($1, now(), $2) returning *",
+        [result.email, { full_name: result.name, provider: "google" }]));
+    } else if (!rows[0].email_confirmed_at) {
+      ({ rows } = await client.query("update accounts set email_confirmed_at = now() where id = $1 returning *", [rows[0].id]));
+    }
+    await client.query("update accounts set last_sign_in_at = now() where id = $1", [rows[0].id]);
+    const session = await issueSession(client, rows[0]);
+    return `${redirect}#${sessionHash(session, "")}`;
   });
 }
 
@@ -232,6 +257,19 @@ export async function handleAuth(req, res, url) {
     const { rows } = await query("select * from accounts where id = $1", [caller.id]);
     if (!rows[0]) throw new HttpError(404, "İstifadəçi tapılmadı");
     return sendJson(res, 200, userJson(rows[0]));
+  }
+  if (route === "settings" && req.method === "GET") {
+    return sendJson(res, 200, { external: { google: googleEnabled() } });
+  }
+  if (route === "authorize" && req.method === "GET") {
+    if (url.searchParams.get("provider") !== "google") throw new HttpError(400, "Provider dəstəklənmir");
+    res.writeHead(302, { location: googleAuthorizeUrl(url.searchParams.get("redirect_to")), "cache-control": "no-store" });
+    return res.end();
+  }
+  if (route === "callback" && req.method === "GET") {
+    const location = await finishGoogleLogin(url.searchParams);
+    res.writeHead(303, { location, "cache-control": "no-store" });
+    return res.end();
   }
   if (route === "logout" && req.method === "POST") {
     const caller = callerFromRequest(req);

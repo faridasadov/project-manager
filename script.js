@@ -8066,6 +8066,14 @@ registerForm?.addEventListener("submit", async (event) => {
 
 document.querySelector("#googleLoginBtn")?.addEventListener("click", serverGoogleAuth);
 document.querySelector("#googleRegisterBtn")?.addEventListener("click", serverGoogleAuth);
+// Google düymələri yalnız server Google girişini aktiv edibsə görünür.
+fetch("/auth/v1/settings")
+  .then((res) => (res.ok ? res.json() : null))
+  .then((settings) => {
+    if (!settings?.external?.google) return;
+    document.querySelectorAll("[data-google-only]").forEach((el) => { el.hidden = false; });
+  })
+  .catch(() => {});
 
 registerCompanyInput?.addEventListener("input", () => {
   if (registerSubdomainInput && !registerSubdomainInput.value.trim()) {
