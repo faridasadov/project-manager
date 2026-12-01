@@ -12,8 +12,8 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
-      # npm test = `node --check script.js && node test-runner.mjs`.
+          node-version: "22"
+      # npm test = `node --check script.js` + node:test unit tests (tests/, backend/test/unit/).
       # test-runner.mjs uses only Node built-ins, so no install step is needed.
       - name: Run tests
         run: npm test

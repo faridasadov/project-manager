@@ -8,7 +8,7 @@
   },
   "scripts": {
     "start": "node server.js",
-    "test": "node --check script.js && node test-runner.mjs",
+    "test": "node --check script.js && node --test \"tests/*.test.mjs\" \"backend/test/unit/*.test.mjs\"",
     "build": "node scripts/build.mjs",
     "deploy": "node scripts/deploy.mjs",
     "deploy:stamp": "node scripts/deploy.mjs --no-publish",
