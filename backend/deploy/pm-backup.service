@@ -1,0 +1,7 @@
+[Unit]
+Description=Project Manager nightly backup (database + files)
+After=postgresql.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/bash /opt/pm/backup/backup.sh

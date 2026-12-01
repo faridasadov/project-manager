@@ -1817,8 +1817,18 @@ function raiseModal(modal) {
   }
 }
 
+// Redaktə paneli "Bax" paneli kimi: başlıqda layihənin rəngli nöqtəsi və adı.
+function syncTaskComposerKicker() {
+  const kicker = taskComposerModal?.querySelector(".task-composer-top .kicker");
+  const project = projectInput?.value || "";
+  if (kicker) kicker.innerHTML = project ? `<i></i>${escapeHtml(project)}` : escapeHtml(text("tasks"));
+  taskComposerModal?.querySelector(".task-composer-modal")?.style.setProperty("--lv-accent", `hsl(${projectHue(project)} 62% 42%)`);
+}
+projectInput?.addEventListener("change", syncTaskComposerKicker);
+
 function openTaskComposer() {
   if (!currentUser) return;
+  syncTaskComposerKicker();
   raiseModal(taskComposerModal);
   taskComposerModal.classList.add("open");
   taskComposerModal.setAttribute("aria-hidden", "false");

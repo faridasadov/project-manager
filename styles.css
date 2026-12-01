@@ -10898,3 +10898,30 @@ body:not(.dark-mode) #appShell .novo-sidebar .sidebar-user-role { color: var(--d
 }
 
 [data-google-only][hidden] { display: none !important; }
+
+/* Şərhlər: uzun fayl adı / bölünməyən mətn paneli genişləndirmirdi → "Göndər" kənarda qalırdı */
+#taskDetailBody { overflow-x: hidden; }
+#taskDetailBody :is(.comments, .lv-comments) { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+#taskDetailBody .comment-item, #taskDetailBody .lv-comment-card { min-width: 0; }
+#taskDetailBody .lv-comment-text, #taskDetailBody .lv-comment-head { overflow-wrap: anywhere; min-width: 0; }
+#taskDetailBody .attachment-chip { max-width: 100%; min-width: 0; }
+#taskDetailBody .attachment-chip > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* Task redaktə paneli = "Bax" panelinin üslubu: hər sahə haşiyəli kartda (lv-meta) */
+#taskComposerModal #taskForm { gap: 10px; padding: 16px 20px 0; }
+#taskComposerModal #taskForm .form-grid { gap: 10px; }
+#taskComposerModal #taskForm label:not(.checkbox-label):not(:has(> input[type="checkbox"])) {
+  gap: 4px; padding: 12px; border: 1px solid var(--d-border); border-radius: 12px;
+  background: color-mix(in oklab, var(--d-bg) 60%, transparent); transition: border-color 0.15s, box-shadow 0.15s;
+}
+#taskComposerModal #taskForm label:not(.checkbox-label):focus-within { border-color: var(--d-primary); box-shadow: 0 0 0 3px color-mix(in oklab, var(--d-primary) 15%, transparent); }
+#taskComposerModal #taskForm label > span { font-size: 11px; letter-spacing: 0.05em; }
+#taskComposerModal #taskForm label :is(input:not([type="hidden"]):not([type="checkbox"]), select, textarea) {
+  height: auto; min-height: 24px; padding: 0; border: 0; border-radius: 0; background: transparent;
+  font-size: 14px; font-weight: 600; color: var(--d-fg); box-shadow: none !important;
+}
+#taskComposerModal #taskForm label textarea { min-height: 56px; font-weight: 400; }
+#taskComposerModal #taskForm label select[multiple] { min-height: 72px; font-weight: 400; }
+#taskComposerModal #taskForm label :is(input, select, textarea):focus { border: 0; box-shadow: none; }
+#taskComposerModal #taskForm label :is(input, select, textarea):disabled, #taskComposerModal #taskForm label input[readonly] { background: transparent; color: var(--d-muted-fg); }
+#taskComposerModal .task-composer-top .kicker { margin: 0 0 10px; }
